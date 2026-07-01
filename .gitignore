@@ -1,0 +1,8 @@
+# Generated type layers / build artifacts
+_generated/
+build/
+*.o
+*.a
+*.so
+__pycache__/
+.DS_Store
