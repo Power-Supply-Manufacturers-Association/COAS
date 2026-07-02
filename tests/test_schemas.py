@@ -19,7 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 WORKSPACE = REPO.parent
 
 # TAS.json refs CIAS and PEAS; PEAS refs every component family — load them all.
-SIBLING_REPOS = ["PEAS", "TAS", "CIAS", "MAS", "CAS", "SAS", "RAS", "AAS", "CTAS", "CONAS"]
+SIBLING_REPOS = ["PEAS", "TAS", "CIAS", "MAS", "CAS", "SAS", "RAS", "AAS", "CTAS", "CONAS", "TBAS"]
 
 COAS_SCHEMAS = sorted(REPO.glob("schemas/**/*.json"))
 
