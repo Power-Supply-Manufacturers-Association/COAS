@@ -1,98 +1,64 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://psma.com/coas/outputs.json",
-    "$comment": "SPDX-License-Identifier: Apache-2.0",
+    "$comment": "SPDX-License-Identifier: MIT",
     "title": "outputs",
-    "description": "Measured / simulated performance at one operating point. The COAS document's outputs[] array is index-aligned with inputs.operatingPoints[]. Anything derivable from (inputs, converter) belongs here, not on COAS.converter.",
-    "allOf": [
-        { "$ref": "../../PEAS/schemas/outputs/outputBase.json" },
-        {
+    "description": "Datasheet-grade measured/simulated product results at ONE declaration operating point, joined to inputs.operatingPoints[] by name. Detailed loss and temperature breakdowns are NOT here - they are tas.outputs content (per-stage/per-component, white-box only). The one product-level result TAS lacks - the reliability prediction - lives here. All result fields optional: partial data validates.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["operatingPoint"],
+    "properties": {
+        "operatingPoint": { "type": "string", "minLength": 1, "description": "Matches an inputs.operatingPoints[].name." },
+        "origin": { "$ref": "https://psma.com/peas/utils.json#/$defs/resultOrigin" },
+        "methodUsed": { "type": "string", "description": "Method/instrument/simulator used to produce these results." },
+
+        "efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "powerFactor": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "AC-input products only." },
+        "inputCurrentTHD": { "type": "number", "minimum": 0, "description": "Fraction." },
+        "inputCurrentRms": { "type": "number", "exclusiveMinimum": 0, "description": "A." },
+        "standbyInputPower": { "type": "number", "minimum": 0, "description": "W (when this point is a standby/no-load point)." },
+        "touchCurrent": { "type": "number", "minimum": 0, "description": "Measured leakage/touch current, A." },
+        "acousticNoise": { "type": "number", "exclusiveMinimum": 0, "description": "dBA at this point." },
+
+        "portResults": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/portResult" }
+        },
+
+        "reliability": { "$ref": "./utils.json#/$defs/reliabilityDeclaration" }
+    },
+
+    "$defs": {
+        "portResult": {
             "type": "object",
+            "additionalProperties": false,
+            "required": ["port"],
             "properties": {
-                "operatingPointIndex": { "type": "integer", "minimum": 0, "description": "Back-reference into inputs.operatingPoints." },
-
-                "efficiency": { "type": "number", "minimum": 0, "maximum": 1 },
-
-                "lineRegulation": { "type": "number", "description": "Output deviation per unit input change, dimensionless." },
-                "loadRegulation": { "type": "number", "description": "Output deviation per unit load change, dimensionless." },
+                "port": { "type": "string", "minLength": 1, "description": "Matches a designRequirements.ports[].name." },
+                "voltageMean": { "type": "number", "description": "V (signed; RMS for AC ports)." },
+                "currentMean": { "type": "number", "description": "A." },
+                "ripplePkPk": { "type": "number", "minimum": 0, "description": "V." },
+                "rippleRms": { "type": "number", "minimum": 0, "description": "V." },
+                "lineRegulation": { "type": "number", "minimum": 0, "description": "Fraction of nominal." },
+                "loadRegulation": { "type": "number", "minimum": 0, "description": "Fraction of nominal." },
                 "crossRegulation": {
                     "type": "array",
-                    "description": "Per-output cross-regulation matrix row for this operating point.",
-                    "items": { "type": "number" }
-                },
-
-                "outputVoltageRipple": {
-                    "type": "array",
-                    "description": "Per-rail ripple measurement; indexing matches inputs.designRequirements.outputs[].",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
+                        "required": ["versusPort", "value"],
                         "properties": {
-                            "p2p": { "type": "number", "minimum": 0 },
-                            "rms": { "type": "number", "minimum": 0 },
-                            "bandwidth": { "type": "number", "minimum": 0 }
+                            "versusPort": { "type": "string", "minLength": 1, "description": "The other port whose load change caused the deviation." },
+                            "value": { "type": "number", "minimum": 0, "description": "Fraction of nominal." }
                         }
                     }
                 },
-
-                "transientResponse": {
-                    "type": "array",
-                    "description": "Per-rail transient response for this operating point.",
-                    "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                            "stepLoad": { "type": "number" },
-                            "deviation": { "type": "number" },
-                            "recoveryTime": { "type": "number" }
-                        }
-                    }
-                },
-
-                "inputCurrentTHD": { "type": "number", "minimum": 0, "description": "Total harmonic distortion of input current, as fraction." },
-                "powerFactor": { "type": "number", "minimum": 0, "maximum": 1 },
-
-                "lossBreakdown": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "magnetic": { "type": "number", "minimum": 0 },
-                        "semiconductor": { "type": "number", "minimum": 0 },
-                        "capacitor": { "type": "number", "minimum": 0 },
-                        "resistor": { "type": "number", "minimum": 0 },
-                        "control": { "type": "number", "minimum": 0 },
-                        "snubber": { "type": "number", "minimum": 0 },
-                        "other": { "type": "number", "minimum": 0 },
-                        "total": { "type": "number", "minimum": 0 }
-                    }
-                },
-
-                "componentTemperatures": {
-                    "type": "array",
-                    "description": "Hot-spot temperatures keyed by TAS component name.",
-                    "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["componentName", "temperature"],
-                        "properties": {
-                            "componentName": { "type": "string" },
-                            "temperature": { "type": "number", "description": "Hot-spot temperature, in degrees Celsius." },
-                            "thermalResistanceUsed": { "type": "number", "description": "Effective junction/winding-to-ambient resistance assumed, in K/W." }
-                        }
-                    }
-                },
-
-                "reliability": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "predictedFIT": { "type": "number", "minimum": 0 },
-                        "predictedMTBF": { "type": "number", "minimum": 0 },
-                        "standardUsed": { "$ref": "../../PEAS/schemas/utils.json#/$defs/reliabilityStandard" },
-                        "useEnvironmentUsed": { "type": "string" }
-                    }
-                }
+                "transientDeviation": { "type": "number", "minimum": 0, "description": "V excursion for the declared load step." },
+                "transientRecoveryTime": { "type": "number", "exclusiveMinimum": 0, "description": "s." },
+                "frequency": { "type": "number", "exclusiveMinimum": 0, "description": "Hz (AC output ports)." }
             }
         }
-    ]
+    }
 }

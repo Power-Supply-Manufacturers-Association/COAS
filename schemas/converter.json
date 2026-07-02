@@ -1,20 +1,23 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://psma.com/coas/converter.json",
-    "$comment": "SPDX-License-Identifier: Apache-2.0",
+    "$comment": "SPDX-License-Identifier: MIT",
     "title": "converter",
-    "description": "A converter product. Two anchor fields sit at the top level: `tas` (the unmodified TAS electrical design) and `manufacturerInfo` (the finished-good identity). All other product-level metadata is grouped into four structured sub-objects: commerce (distribution and substitutes), qualification (certifications already granted and compliance evidence), lifecycle (revision and production status), and documentation (external references). Per the COAS contract, none of these fields are duplicated inside the embedded TAS.",
+    "description": "A converter product. `manufacturerInfo` is the finished-good identity (required). `datasheetInfo` is what the datasheet declares (the parametric record; the only electrical description of a black-box product). `tas` is the embedded circuit design and is OPTIONAL: present = white-box designed product, absent = black-box catalog product known only from its datasheet. Product metadata is never duplicated inside the embedded TAS; where datasheetInfo and tas.inputs both speak, COAS is the product truth and the physics validator (not the schema) checks consistency.",
     "type": "object",
     "additionalProperties": false,
-    "required": ["manufacturerInfo", "tas"],
+    "required": ["manufacturerInfo"],
     "properties": {
-        "tas": {
-            "$ref": "../../TAS/schemas/TAS.json",
-            "description": "Topology Agnostic Structure document \u2014 the actual electrical design. Unmodified TAS schema. Product-level metadata (manufacturerInfo, certifications, references, revision, etc.) is carried by the enclosing COAS.converter sub-objects and MUST NOT be duplicated inside this TAS."
-        },
         "manufacturerInfo": {
-            "$ref": "../../PEAS/schemas/utils.json#/$defs/manufacturerInfo",
-            "description": "Manufacturer identity and part number for the finished converter (not its constituent components, which carry their own manufacturerInfo inside TAS)."
+            "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo",
+            "description": "Manufacturer identity and part number of the finished converter (not its constituent components, which carry their own manufacturerInfo inside TAS)."
+        },
+
+        "datasheetInfo": { "$ref": "./converter/datasheetInfo.json" },
+
+        "tas": {
+            "$ref": "https://psma.com/tas/TAS.json",
+            "description": "The electrical design: unmodified TAS document. Its inputs are the circuit-level design spec (design-verification corners), distinct from the COAS product contract and declaration conditions."
         },
 
         "commerce": {
@@ -24,66 +27,72 @@
             "properties": {
                 "distributors": {
                     "type": "array",
-                    "items": { "$ref": "../../PEAS/schemas/utils.json#/$defs/distributorInfo" }
+                    "minItems": 1,
+                    "items": { "$ref": "https://psma.com/peas/utils.json#/$defs/distributorInfo" }
                 },
                 "substitutes": {
                     "type": "array",
-                    "items": { "$ref": "../../PEAS/schemas/utils.json#/$defs/substituteInfo" }
+                    "minItems": 1,
+                    "items": { "$ref": "https://psma.com/peas/utils.json#/$defs/substituteInfo" }
                 },
-                "listPrice": { "$ref": "../../PEAS/schemas/utils.json#/$defs/currencyAmount" },
+                "listPrice": { "$ref": "https://psma.com/peas/utils.json#/$defs/currencyAmount" },
                 "leadTimeWeeks": { "type": "number", "minimum": 0 },
                 "minimumOrderQuantity": { "type": "integer", "minimum": 1 }
             }
         },
 
         "qualification": {
-            "description": "Standards qualification: certificates already granted by notified bodies, plus optional declaration-of-conformity / test-report identifiers. Distinct from inputs.designRequirements.compliance, which lists targets the design must satisfy.",
+            "description": "Certificates already GRANTED by notified bodies (distinct from inputs.designRequirements.compliance, which lists targets the design must satisfy).",
             "type": "object",
             "additionalProperties": false,
             "properties": {
                 "certifications": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": ["standard"],
                         "properties": {
-                            "standard":         { "type": "string", "description": "e.g. IEC 62368-1, UL 60950-1, CB Scheme, CE LVD." },
-                            "edition":          { "type": "string" },
-                            "certificateNumber":{ "type": "string" },
-                            "issuer":           { "type": "string", "description": "Notified body / certification authority." },
-                            "issuedDate":       { "type": "string", "format": "date" },
-                            "expiryDate":       { "type": "string", "format": "date" },
-                            "scope":            { "type": "string" }
+                            "standard":          { "type": "string", "description": "e.g. IEC 62368-1, UL 62368-1, CB Scheme." },
+                            "edition":           { "type": "string" },
+                            "class":             { "type": "string", "description": "Granted class/level within the standard (e.g. CISPR 32 Class B, 80 PLUS Titanium)." },
+                            "certificateNumber": { "type": "string" },
+                            "issuer":            { "type": "string", "description": "Notified body / certification authority." },
+                            "issuedDate":        { "type": "string", "format": "date" },
+                            "expiryDate":        { "type": "string", "format": "date" },
+                            "scope":             { "type": "string" }
                         }
                     }
                 },
                 "declarationsOfConformity": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": ["directive", "documentId"],
                         "properties": {
-                            "directive":   { "type": "string", "description": "Regulatory framework (e.g. EU 2014/35/EU LVD, EU 2014/30/EU EMC, FCC 47 CFR Part 15)." },
-                            "documentId":  { "type": "string", "description": "Identifier of the DoC document." },
-                            "signedDate":  { "type": "string", "format": "date" },
-                            "signatory":   { "type": "string" }
+                            "directive":  { "type": "string", "description": "Regulatory framework (e.g. EU 2014/35/EU LVD, FCC 47 CFR Part 15)." },
+                            "documentId": { "type": "string" },
+                            "signedDate": { "type": "string", "format": "date" },
+                            "signatory":  { "type": "string" }
                         }
                     }
                 },
                 "testReports": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": ["standard", "reportId"],
                         "properties": {
-                            "standard":  { "type": "string" },
-                            "reportId":  { "type": "string" },
-                            "laboratory":{ "type": "string" },
-                            "testDate":  { "type": "string", "format": "date" },
-                            "result":    { "type": "string", "enum": ["pass", "fail", "conditional"] }
+                            "standard":   { "type": "string" },
+                            "reportId":   { "type": "string" },
+                            "laboratory": { "type": "string" },
+                            "testDate":   { "type": "string", "format": "date" },
+                            "result":     { "type": "string", "enum": ["pass", "fail", "conditional"] }
                         }
                     }
                 }
@@ -114,6 +123,7 @@
                 },
                 "previousRevisions": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
@@ -135,6 +145,7 @@
             "properties": {
                 "references": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "object",
                         "additionalProperties": false,

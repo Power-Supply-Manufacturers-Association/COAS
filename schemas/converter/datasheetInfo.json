@@ -1,0 +1,71 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/coas/converter/datasheetInfo.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "datasheetInfo",
+    "description": "What the product's datasheet DECLARES - the declaration flavor of the shared COAS vocabulary, equivalent to the datasheetInfo block of the PEAS component families (CAS/RAS/SAS/...). This is the parametric record of a converter product; for black-box catalog products (converter.tas absent) it is the only electrical description. Everything optional: partial datasheet data must validate (family convention). Same shapes as inputs/designRequirements.json, defined once in utils.json - requirement vs declaration is context, not duplicate definitions.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+
+        "electrical": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ports": {
+                    "description": "Declared external power ports with their datasheet ratings.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "../utils.json#/$defs/port" }
+                },
+                "power": { "$ref": "../utils.json#/$defs/power" },
+                "efficiency": { "$ref": "../utils.json#/$defs/efficiency" },
+                "protections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "../utils.json#/$defs/protection" }
+                },
+                "startup": { "$ref": "../utils.json#/$defs/startup" },
+                "paralleling": { "$ref": "../utils.json#/$defs/paralleling" },
+                "controlInterface": { "$ref": "../utils.json#/$defs/controlInterface" },
+                "isolation": { "$ref": "../utils.json#/$defs/isolation" }
+            }
+        },
+
+        "thermal": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "operatingTemperature": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Ambient operating range, degC." },
+                "storageTemperature": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "degC." },
+                "cooling": { "$ref": "../utils.json#/$defs/cooling" },
+                "deratings": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "../utils.json#/$defs/derating" }
+                },
+                "acousticNoise": { "$ref": "../utils.json#/$defs/acousticNoise" }
+            }
+        },
+
+        "mechanical": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "width": { "type": "number", "exclusiveMinimum": 0, "description": "m." },
+                "height": { "type": "number", "exclusiveMinimum": 0, "description": "m." },
+                "depth": { "type": "number", "exclusiveMinimum": 0, "description": "m." },
+                "mass": { "type": "number", "exclusiveMinimum": 0, "description": "kg." },
+                "mounting": { "$ref": "https://psma.com/peas/utils.json#/$defs/mountingStyle" },
+                "ingressProtection": { "type": "string", "description": "IP code (e.g. IP20, IP65)." }
+            }
+        },
+
+        "reliability": { "$ref": "../utils.json#/$defs/reliabilityDeclaration" },
+
+        "provenance": {
+            "$ref": "https://psma.com/peas/utils.json#/$defs/provenance",
+            "description": "Data-source trail for this record (family convention for catalog data)."
+        }
+    }
+}

@@ -1,0 +1,88 @@
+{
+  "converter": {
+    "manufacturerInfo": {
+      "name": "Enphase",
+      "reference": "IQ8PLUS-72-2-INT",
+      "status": "production",
+      "description": "Grid-forming-capable PV microinverter, 300 VA peak.",
+      "datasheetUrl": "https://enphase.com/download/iq8-and-iq8-microinverters-data-sheet"
+    },
+    "datasheetInfo": {
+      "electrical": {
+        "ports": [
+          {
+            "name": "PV",
+            "direction": "input",
+            "electrical": {
+              "kind": "pv",
+              "mpptVoltageRange": { "minimum": 27.0, "maximum": 45.0 },
+              "operatingVoltageRange": { "minimum": 16.0, "maximum": 58.0 },
+              "startVoltage": 22.0,
+              "maxShortCircuitCurrent": 25.0
+            }
+          },
+          {
+            "name": "AC_GRID",
+            "direction": "output",
+            "electrical": {
+              "kind": "acSinglePhase",
+              "voltage": { "minimum": 211.0, "nominal": 230.0, "maximum": 264.0 },
+              "frequency": { "minimum": 47.0, "nominal": 50.0, "maximum": 68.0 },
+              "apparentPower": 300.0,
+              "powerFactorRange": { "minimum": 0.85, "maximum": 0.85 },
+              "thdMax": 0.05,
+              "gridRole": "both"
+            }
+          }
+        ],
+        "power": { "continuous": 290.0, "peak": 300.0 },
+        "efficiency": {
+          "weighted": { "scheme": "EU", "efficiency": 0.966 },
+          "points": [ { "loadFraction": 1.0, "efficiency": 0.972 } ],
+          "standbyInputPower": 0.025
+        },
+        "protections": [
+          { "kind": "antiIslanding", "mode": "autoRestart" },
+          { "kind": "overFrequency", "thresholdRange": { "nominal": 68.0 }, "mode": "autoRestart", "port": "AC_GRID" },
+          { "kind": "underFrequency", "thresholdRange": { "nominal": 47.0 }, "mode": "autoRestart", "port": "AC_GRID" },
+          { "kind": "groundFault", "mode": "latch" }
+        ],
+        "paralleling": { "maxUnits": 13, "method": "wireless" },
+        "isolation": {
+          "barriers": [
+            { "from": "PV", "to": "AC_GRID", "withstandVoltage": 4000.0, "type": "basic" }
+          ],
+          "safetyClass": "II"
+        }
+      },
+      "thermal": {
+        "operatingTemperature": { "minimum": -40.0, "maximum": 65.0 },
+        "cooling": { "kind": "natural" },
+        "acousticNoise": { "level": 30.0 }
+      },
+      "mechanical": {
+        "width": 0.212,
+        "height": 0.0302,
+        "depth": 0.175,
+        "mass": 1.08,
+        "mounting": "chassis",
+        "ingressProtection": "IP67"
+      },
+      "provenance": [
+        { "source": "manufacturerDatasheet", "sourceName": "Enphase IQ8 datasheet", "sourceUrl": "https://enphase.com/download/iq8-and-iq8-microinverters-data-sheet" }
+      ]
+    },
+    "qualification": {
+      "certifications": [
+        { "standard": "IEC 62109-1" },
+        { "standard": "EN 50549-1", "scope": "grid connection, EU" }
+      ]
+    },
+    "lifecycle": { "status": "production" },
+    "documentation": {
+      "references": [
+        { "title": "IQ8 series datasheet", "kind": "datasheet", "url": "https://enphase.com/download/iq8-and-iq8-microinverters-data-sheet" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "inputs": {
+    "designRequirements": {
+      "name": "5 V / 3 A point-of-load module",
+      "ports": [
+        {
+          "name": "VIN",
+          "direction": "input",
+          "electrical": {
+            "kind": "dc",
+            "voltage": { "minimum": 10.0, "nominal": 12.0, "maximum": 14.0 }
+          }
+        },
+        {
+          "name": "VOUT",
+          "direction": "output",
+          "electrical": {
+            "kind": "dc",
+            "voltage": { "nominal": 5.0, "minimum": 4.9, "maximum": 5.1 },
+            "current": { "maximum": 3.0 },
+            "regulation": { "line": 0.005, "load": 0.01 },
+            "ripple": { "p2pMax": 0.05, "bandwidth": 20000000.0 },
+            "transient": { "stepFraction": 0.5, "deviationMax": 0.15, "recoveryTime": 0.0002 },
+            "maxExternalCapacitance": 0.004
+          }
+        }
+      ],
+      "power": { "continuous": 15.0 },
+      "efficiency": {
+        "points": [
+          { "loadFraction": 1.0, "efficiency": 0.92 },
+          { "loadFraction": 0.5, "efficiency": 0.93 }
+        ]
+      },
+      "protections": [
+        { "kind": "OCP", "thresholdRange": { "minimum": 3.3, "maximum": 4.2 }, "mode": "hiccup", "port": "VOUT" },
+        { "kind": "OTP", "thresholdRange": { "nominal": 150.0 }, "mode": "autoRestart" }
+      ],
+      "startup": { "monotonic": true, "prebiasSafe": true },
+      "formFactor": {
+        "maxDimensions": { "width": 0.012, "height": 0.008, "depth": 0.012 },
+        "mounting": "pcbSmt",
+        "cooling": { "kind": "natural" }
+      },
+      "environmental": { "ambientTemperature": { "minimum": -40.0, "maximum": 85.0 } },
+      "market": "industrial",
+      "application": "point-of-load"
+    },
+    "operatingPoints": [
+      {
+        "name": "nom_line_full_load_25C",
+        "ambientTemperature": 25.0,
+        "portConditions": [
+          { "port": "VIN", "voltage": 12.0 },
+          { "port": "VOUT", "current": 3.0 }
+        ]
+      },
+      {
+        "name": "low_line_full_load_25C",
+        "ambientTemperature": 25.0,
+        "portConditions": [
+          { "port": "VIN", "voltage": 10.0 },
+          { "port": "VOUT", "current": 3.0 }
+        ]
+      }
+    ]
+  },
+  "converter": {
+    "manufacturerInfo": {
+      "name": "OpenConverters",
+      "reference": "OC-BUCK-1205-3",
+      "status": "prototype",
+      "description": "12 V to 5 V / 3 A synchronous buck point-of-load module (white-box reference design)."
+    },
+    "datasheetInfo": {
+      "electrical": {
+        "power": { "continuous": 15.0 },
+        "efficiency": {
+          "points": [
+            { "loadFraction": 1.0, "efficiency": 0.924, "atInputVoltage": 12.0 }
+          ]
+        }
+      },
+      "thermal": {
+        "operatingTemperature": { "minimum": -40.0, "maximum": 85.0 }
+      },
+      "provenance": [
+        { "source": "manual", "sourceName": "OpenConverters design record" }
+      ]
+    },
+    "tas": {
+      "inputs": {
+        "designRequirements": {
+          "efficiency": 0.92,
+          "inputType": "dc",
+          "inputVoltage": { "minimum": 10.0, "nominal": 12.0, "maximum": 14.0 },
+          "switchingFrequency": { "nominal": 500000.0 },
+          "outputs": [
+            { "name": "5V", "voltage": { "nominal": 5.0, "minimum": 4.9, "maximum": 5.1 }, "regulation": "voltage" }
+          ]
+        },
+        "operatingPoints": [
+          { "name": "full_load_Vin_nom", "inputVoltage": 12.0, "ambientTemperature": 25.0, "outputs": [ { "name": "5V", "current": 3.0 } ] },
+          { "name": "full_load_Vin_min", "inputVoltage": 10.0, "ambientTemperature": 25.0, "outputs": [ { "name": "5V", "current": 3.0 } ] }
+        ]
+      },
+      "topology": {
+        "stages": [
+          {
+            "name": "power_stage",
+            "role": "switchingCell",
+            "circuit": {
+              "name": "buck-cell",
+              "ports": [ { "name": "in" }, { "name": "out" }, { "name": "gnd" }, { "name": "gate" } ],
+              "components": [
+                { "name": "Q1",    "data": "TAS/data/mosfets.ndjson?partNumber=BSC010N04LS" },
+                { "name": "D1",    "data": "TAS/data/diodes.ndjson?partNumber=SS34" },
+                { "name": "L1",    "data": "TAS/data/magnetics.ndjson?partNumber=XAL5030-223MEC" },
+                { "name": "C_in",  "data": "TAS/data/capacitors.ndjson?placeholder=C_in" },
+                { "name": "C_out", "data": "TAS/data/capacitors.ndjson?placeholder=C_out" }
+              ],
+              "connections": [
+                { "name": "vin",     "endpoints": [ { "component": "Q1", "pin": "D" }, { "component": "C_in", "pin": "1" }, { "port": "in" } ] },
+                { "name": "sw_node", "endpoints": [ { "component": "Q1", "pin": "S" }, { "component": "D1", "pin": "K" }, { "component": "L1", "pin": "1" } ] },
+                { "name": "vout",    "endpoints": [ { "component": "L1", "pin": "2" }, { "component": "C_out", "pin": "1" }, { "port": "out" } ] },
+                { "name": "return",  "endpoints": [ { "component": "D1", "pin": "A" }, { "component": "C_in", "pin": "2" }, { "component": "C_out", "pin": "2" }, { "port": "gnd" } ] },
+                { "name": "gate",    "endpoints": [ { "component": "Q1", "pin": "G" }, { "port": "gate" } ] }
+              ]
+            },
+            "inputPort":  { "port": "in",  "type": "dcBus" },
+            "outputPort": { "port": "out", "type": "dcOutput" }
+          },
+          {
+            "name": "controller",
+            "role": "control",
+            "controlImplementation": "virtual",
+            "senses": [ { "net": "Vout", "signal": "voltage" } ],
+            "drives": [ { "stage": "power_stage", "component": "Q1", "signal": "gate" } ]
+          }
+        ],
+        "interStageConnections": [
+          { "name": "Vin",  "kind": "externalPort", "direction": "input",
+            "endpoints": [ { "stage": "power_stage", "port": "in" } ] },
+          { "name": "GND",  "kind": "externalPort", "direction": "input",
+            "endpoints": [ { "stage": "power_stage", "port": "gnd" } ] },
+          { "name": "Vout", "kind": "externalPort", "direction": "output",
+            "endpoints": [ { "stage": "power_stage", "port": "out" } ] }
+        ]
+      }
+    },
+    "lifecycle": { "status": "prototype" }
+  },
+  "outputs": [
+    {
+      "operatingPoint": "nom_line_full_load_25C",
+      "origin": "simulation",
+      "methodUsed": "Kirchhoff transient, ngspice backend",
+      "efficiency": 0.924,
+      "portResults": [
+        { "port": "VOUT", "voltageMean": 5.01, "currentMean": 3.0, "ripplePkPk": 0.032, "loadRegulation": 0.006 }
+      ]
+    },
+    {
+      "operatingPoint": "low_line_full_load_25C",
+      "origin": "simulation",
+      "methodUsed": "Kirchhoff transient, ngspice backend",
+      "efficiency": 0.918,
+      "portResults": [
+        { "port": "VOUT", "voltageMean": 5.0, "currentMean": 3.0, "ripplePkPk": 0.038 }
+      ]
+    }
+  ]
+}

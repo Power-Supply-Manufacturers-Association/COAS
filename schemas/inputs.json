@@ -1,42 +1,53 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://psma.com/coas/inputs.json",
-    "$comment": "SPDX-License-Identifier: Apache-2.0",
+    "$comment": "SPDX-License-Identifier: MIT",
     "title": "inputs",
-    "description": "The design contract: what the converter must achieve (designRequirements) and the explicit operating points at which it must be evaluated (operatingPoints).",
+    "description": "The product design contract (designRequirements) and the datasheet declaration conditions (operatingPoints) at which COAS.outputs[] results are stated. These are NOT the design-verification corners of a designed product - those live in converter.tas.inputs.operatingPoints and serve the design pipeline; COAS points are the conditions a datasheet declares its numbers at (e.g. '230 VAC, full load, 25 degC').",
     "type": "object",
     "additionalProperties": false,
-    "required": ["designRequirements", "operatingPoints"],
+    "required": ["designRequirements"],
     "properties": {
-        "designRequirements": {
-            "$ref": "./inputs/designRequirements.json"
-        },
+        "designRequirements": { "$ref": "./inputs/designRequirements.json" },
         "operatingPoints": {
-            "description": "Explicit (Vin, Iout_per_rail, Tamb) tuples at which the converter must be evaluated. Each entry corresponds 1:1 with COAS.outputs[i]. Mirrors MAS/inputs/operatingPoint shape so a TAS simulator can consume them directly.",
             "type": "array",
             "minItems": 1,
-            "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["inputVoltage", "outputCurrents", "ambientTemperature"],
-                "properties": {
-                    "name": { "type": "string", "description": "Human-readable label for this operating point (e.g. 'nom-line full-load 25C')." },
-                    "inputVoltage": { "type": "number", "description": "DC input voltage in V. For AC inputs, use rmsInputVoltage instead." },
-                    "rmsInputVoltage": { "type": "number", "description": "RMS input voltage in V (AC sources)." },
-                    "inputFrequency": { "type": "number", "description": "Line frequency in Hz (AC sources)." },
-                    "outputCurrents": {
-                        "description": "Per-rail load currents in A; ordering matches designRequirements.outputs[].",
-                        "type": "array",
-                        "items": { "type": "number" },
-                        "minItems": 1
-                    },
-                    "ambientTemperature": { "type": "number", "description": "Ambient temperature in degrees Celsius." },
-                    "dutyProfile": {
-                        "type": "string",
-                        "description": "Optional duty profile name for time-varying loads (e.g. 'mission-A', 'pulse-50pct')."
-                    }
+            "items": { "$ref": "#/$defs/operatingPoint" }
+        }
+    },
+
+    "$defs": {
+
+        "operatingPoint": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "ambientTemperature", "portConditions"],
+            "description": "One declaration condition. Joined to COAS.outputs[] by name (the TAS join convention - never index alignment).",
+            "properties": {
+                "name": { "type": "string", "minLength": 1, "description": "Unique within operatingPoints[]. Referenced by outputs[].operatingPoint." },
+                "ambientTemperature": { "type": "number", "description": "degC." },
+                "mode": { "type": "string", "description": "Product mode this point applies to: a portMode name (USB-PD PDO) or a global mode label (e.g. 'grid-tied', 'stand-alone')." },
+                "portConditions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/portCondition" }
                 }
             }
+        },
+
+        "portCondition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["port"],
+            "description": "Condition at one port. Mirrors TAS operatingPointOutput deliberately: voltage is a setpoint/source value, load magnitude is current XOR power. For AC/PV ports voltage is RMS / operating-point voltage per the port kind. loadType stays TAS-only (simulation concern).",
+            "properties": {
+                "port": { "type": "string", "minLength": 1, "description": "Must match a designRequirements.ports[].name." },
+                "voltage": { "type": "number", "description": "V (RMS for AC ports). Source value for input ports; setpoint override for adjustable/charger outputs." },
+                "current": { "type": "number", "exclusiveMinimum": 0, "description": "A. Provide at most one of current or power." },
+                "power": { "type": "number", "exclusiveMinimum": 0, "description": "W. Provide at most one of current or power." },
+                "direction": { "type": "string", "enum": ["input", "output"], "description": "Power-flow direction at this point; only meaningful (and then required by the validator) for bidirectional ports." }
+            },
+            "not": { "required": ["current", "power"] }
         }
     }
 }

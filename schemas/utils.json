@@ -1,9 +1,553 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://psma.com/coas/utils.json",
-    "$comment": "SPDX-License-Identifier: Apache-2.0",
+    "$comment": "SPDX-License-Identifier: MIT",
     "title": "COAS utils",
-    "description": "Thin shim. All shared primitives live in PEAS/schemas/utils.json. This file exists only as a stable anchor for any future COAS-specific helpers that are not appropriate to lift to PEAS. Currently empty.",
+    "description": "Shared COAS vocabulary. Every shape here is defined once and referenced from BOTH inputs/designRequirements.json (requirement flavor: what the product must do) and converter/datasheetInfo.json (declaration flavor: what the product's datasheet says it does). The requirement/declaration distinction is carried by context, never by duplicate definitions. All values SI unless a description states otherwise.",
     "type": "object",
-    "$defs": {}
+    "additionalProperties": false,
+    "$defs": {
+
+        "port": {
+            "title": "port",
+            "description": "One external power port of the converter. `direction: bidirectional` covers battery/V2G ports; asymmetric reverse ratings go in `reverse`. The electrical shape is a closed oneOf on `kind`. Fields marked 'input-direction only' / 'output-direction only' in their descriptions are enforced by the physics validator, not by schema (a 4-kind x 3-direction variant explosion is not worth it).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "direction", "electrical"],
+            "properties": {
+                "name": { "type": "string", "minLength": 1, "description": "Unique within ports[]. Referenced by operatingPoints[].portConditions[].port, outputs[].portResults[].port, isolation.barriers[].from/to, protections[].port and deratings[].port." },
+                "direction": { "type": "string", "enum": ["input", "output", "bidirectional"] },
+                "electrical": {
+                    "oneOf": [
+                        { "$ref": "#/$defs/dcPort" },
+                        { "$ref": "#/$defs/acSinglePhasePort" },
+                        { "$ref": "#/$defs/acThreePhasePort" },
+                        { "$ref": "#/$defs/pvPort" }
+                    ]
+                },
+                "reverse": {
+                    "description": "Asymmetric reverse-direction ratings for bidirectional ports (e.g. Vicor BCM reverse table, ESS charge vs discharge).",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance" },
+                        "current": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum reverse current, A." },
+                        "power": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum reverse power, W." }
+                    }
+                }
+            }
+        },
+
+        "dcPort": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "voltage"],
+            "properties": {
+                "kind": { "const": "dc" },
+                "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Port voltage envelope, V. Sign encodes polarity (negative nominal = negative rail), per the TAS convention." },
+                "current": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Port current envelope, A." },
+                "characteristic": { "$ref": "#/$defs/characteristic" },
+                "adjustment": { "$ref": "#/$defs/adjustment" },
+                "modes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/portMode" }, "description": "Discrete alternative contracts of this port (e.g. the USB-PD PDO table). Operating points select one by name." },
+                "regulation": { "$ref": "#/$defs/regulationLimits", "description": "Output-direction only." },
+                "ripple": { "$ref": "#/$defs/rippleLimits", "description": "Output-direction only." },
+                "transient": { "$ref": "#/$defs/transientLimits", "description": "Output-direction only." },
+                "maxExternalCapacitance": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum external capacitance the port remains stable into, F. Output-direction only." },
+                "remoteSense": { "type": "boolean", "description": "Output-direction only." },
+                "holdupTime": { "type": "number", "exclusiveMinimum": 0, "description": "Holdup after source loss, s. Input-direction only." },
+                "inrushLimit": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum inrush current, A peak. Input-direction only." }
+            }
+        },
+
+        "acSinglePhasePort": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "voltage", "frequency"],
+            "properties": {
+                "kind": { "const": "acSinglePhase" },
+                "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "RMS line voltage envelope, V." },
+                "frequency": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Line frequency envelope, Hz." },
+                "apparentPower": { "type": "number", "exclusiveMinimum": 0, "description": "Rated apparent power, VA. Output-direction (inverters) only." },
+                "powerFactorRange": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["minimum"],
+                    "properties": {
+                        "minimum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Input direction: minimum achieved PF. Output direction: most-lagging settable PF." },
+                        "maximum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Output direction: most-leading settable PF (adjustable-PF inverters)." }
+                    }
+                },
+                "thdMax": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum current THD, as a fraction (0.05 = 5%)." },
+                "gridRole": { "type": "string", "enum": ["gridFollowing", "gridForming", "both"], "description": "Output-direction only." },
+                "holdupTime": { "type": "number", "exclusiveMinimum": 0, "description": "Input-direction only, s." },
+                "inrushLimit": { "type": "number", "exclusiveMinimum": 0, "description": "Input-direction only, A peak." },
+                "neutralRequired": { "type": "boolean", "description": "Input-direction only." },
+                "dcAlternative": {
+                    "description": "Dual-rated AC/DC input (e.g. Mean Well 90-264 VAC and 127-370 VDC on the same terminals).",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["voltage"],
+                    "properties": {
+                        "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "DC voltage envelope accepted on the AC terminals, V." }
+                    }
+                }
+            }
+        },
+
+        "acThreePhasePort": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "voltage", "frequency"],
+            "properties": {
+                "kind": { "const": "acThreePhase" },
+                "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "RMS line-to-line voltage envelope, V." },
+                "frequency": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Line frequency envelope, Hz." },
+                "wiring": { "type": "string", "enum": ["wye", "delta", "wyeN"], "description": "wyeN = wye with distributed neutral." },
+                "apparentPower": { "type": "number", "exclusiveMinimum": 0, "description": "Rated apparent power, VA. Output-direction only." },
+                "powerFactorRange": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["minimum"],
+                    "properties": {
+                        "minimum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                        "maximum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                    }
+                },
+                "thdMax": { "type": "number", "exclusiveMinimum": 0, "description": "As a fraction." },
+                "gridRole": { "type": "string", "enum": ["gridFollowing", "gridForming", "both"] },
+                "holdupTime": { "type": "number", "exclusiveMinimum": 0 },
+                "inrushLimit": { "type": "number", "exclusiveMinimum": 0 },
+                "dcAlternative": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["voltage"],
+                    "properties": {
+                        "voltage": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance" }
+                    }
+                }
+            }
+        },
+
+        "pvPort": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "mpptVoltageRange"],
+            "properties": {
+                "kind": { "const": "pv" },
+                "mpptVoltageRange": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Voltage window inside which the MPP tracker operates, V." },
+                "operatingVoltageRange": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Full survivable operating window, V (wider than the MPPT window)." },
+                "startVoltage": { "type": "number", "exclusiveMinimum": 0, "description": "Minimum voltage to begin exporting, V." },
+                "maxShortCircuitCurrent": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum permitted source Isc, A." }
+            }
+        },
+
+        "characteristic": {
+            "title": "characteristic",
+            "description": "The regulated-variable model of an output/bidirectional port. Omit for a plain constant-voltage rail.",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "constantVoltage" },
+                        "cvAccuracy": { "type": "number", "exclusiveMinimum": 0, "description": "Setpoint accuracy as a fraction of nominal." }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "cvcc" },
+                        "cvAccuracy": { "type": "number", "exclusiveMinimum": 0 },
+                        "ccAccuracy": { "type": "number", "exclusiveMinimum": 0, "description": "Constant-current accuracy as a fraction (CC/CV chargers, LED drivers)." }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "voltageRange", "currentMax", "powerMax"],
+                    "properties": {
+                        "kind": { "const": "constantPower" },
+                        "voltageRange": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Output envelope, V (e.g. EV DCFC 150-1000 V)." },
+                        "currentMax": { "type": "number", "exclusiveMinimum": 0, "description": "Current limit of the CC region, A." },
+                        "powerMax": { "type": "number", "exclusiveMinimum": 0, "description": "Power limit of the CP region, W." },
+                        "cvAccuracy": { "type": "number", "exclusiveMinimum": 0 },
+                        "ccAccuracy": { "type": "number", "exclusiveMinimum": 0 }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "ratioK"],
+                    "properties": {
+                        "kind": { "const": "fixedRatio" },
+                        "ratioK": { "type": "number", "exclusiveMinimum": 0, "description": "Vout/Vin transformation ratio, V/V (e.g. Vicor BCM K = 0.125)." },
+                        "outputResistance": { "type": "number", "minimum": 0, "description": "Effective output resistance, ohm." },
+                        "outputResistanceCurve": { "$ref": "https://psma.com/peas/utils.json#/$defs/curve", "description": "R_OUT vs case temperature, ohm vs degC." }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "unregulated" },
+                        "ratioK": { "type": "number", "exclusiveMinimum": 0 },
+                        "outputResistance": { "type": "number", "minimum": 0 }
+                    }
+                }
+            ]
+        },
+
+        "adjustment": {
+            "title": "adjustment",
+            "description": "Output set-point adjust/trim capability (potentiometer, trim resistor, analog pin, PMBus VOUT_COMMAND, PPS...).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["range", "mechanism"],
+            "properties": {
+                "range": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Settable voltage window, V." },
+                "resolution": { "type": "number", "exclusiveMinimum": 0, "description": "Smallest settable step, V (e.g. USB-PD PPS 0.02)." },
+                "mechanism": { "type": "string", "enum": ["trimResistor", "analogPin", "digitalBus"] }
+            }
+        },
+
+        "portMode": {
+            "title": "portMode",
+            "description": "One discrete alternative contract of a port (a USB-PD PDO row).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "voltage", "currentMax"],
+            "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "voltage": { "type": "number", "description": "V." },
+                "currentMax": { "type": "number", "exclusiveMinimum": 0, "description": "A." },
+                "powerMax": { "type": "number", "exclusiveMinimum": 0, "description": "W, when the mode is power- rather than current-limited." }
+            }
+        },
+
+        "regulationLimits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "line": { "type": "number", "minimum": 0, "description": "Fraction of nominal (0.005 = 0.5%)." },
+                "load": { "type": "number", "minimum": 0, "description": "Fraction of nominal." },
+                "cross": { "type": "number", "minimum": 0, "description": "Fraction of nominal; multi-output only." },
+                "temperature": { "type": "number", "minimum": 0, "description": "Fraction of nominal per kelvin (tempco)." }
+            }
+        },
+
+        "rippleLimits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "p2pMax": { "type": "number", "exclusiveMinimum": 0, "description": "V peak-to-peak." },
+                "rmsMax": { "type": "number", "exclusiveMinimum": 0, "description": "V RMS." },
+                "bandwidth": { "type": "number", "exclusiveMinimum": 0, "description": "Measurement bandwidth, Hz." }
+            }
+        },
+
+        "transientLimits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "stepFraction": { "type": "number", "exclusiveMinimum": 0, "description": "Load step amplitude as a fraction of full load." },
+                "deviationMax": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum excursion, V." },
+                "recoveryTime": { "type": "number", "exclusiveMinimum": 0, "description": "Time back inside the regulation band, s." },
+                "dIdtMax": { "type": "number", "exclusiveMinimum": 0, "description": "Load slew rate, A/s." }
+            }
+        },
+
+        "power": {
+            "title": "power",
+            "description": "Total (sum-of-ports) output power. Needed because the sum of per-port maxima usually exceeds what the product can deliver simultaneously.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["continuous"],
+            "properties": {
+                "continuous": { "type": "number", "exclusiveMinimum": 0, "description": "W." },
+                "peak": { "type": "number", "exclusiveMinimum": 0, "description": "W." },
+                "peakDuration": { "type": "number", "exclusiveMinimum": 0, "description": "s." },
+                "overload": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "Overload ladder (e.g. 105-115% 10 min / 115-125% 1 min / 125-150% 200 ms). Supersedes peak/peakDuration when present.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["level", "duration"],
+                        "properties": {
+                            "level": { "type": "number", "exclusiveMinimum": 1, "description": "Fraction of continuous power (1.15 = 115%)." },
+                            "duration": { "type": "number", "exclusiveMinimum": 0, "description": "s." }
+                        }
+                    }
+                }
+            }
+        },
+
+        "isolation": {
+            "title": "isolation",
+            "description": "Isolation coordination of the finished product. Each barrier is between two named ports, or a port and the reserved name 'chassis' (frame ground / enclosure).",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "barriers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["from", "to", "withstandVoltage", "type"],
+                        "properties": {
+                            "from": { "type": "string", "minLength": 1, "description": "Port name, or 'chassis'." },
+                            "to": { "type": "string", "minLength": 1, "description": "Port name, or 'chassis'." },
+                            "withstandVoltage": { "type": "number", "exclusiveMinimum": 0, "description": "Hipot test voltage, V." },
+                            "workingVoltage": { "type": "number", "exclusiveMinimum": 0, "description": "Continuous working voltage, V." },
+                            "type": { "type": "string", "enum": ["functional", "basic", "supplementary", "reinforced"] }
+                        }
+                    }
+                },
+                "touchCurrentMax": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum leakage/touch current, A (IEC 62368-1 declaration; on every AC-DC datasheet)." },
+                "safetyClass": { "type": "string", "enum": ["I", "II", "III"], "description": "IEC protective-earthing class." },
+                "esClass": { "type": "string", "enum": ["ES1", "ES2", "ES3"], "description": "IEC 62368-1 electrical energy source class at accessible parts." },
+                "psClass": { "type": "string", "enum": ["PS1", "PS2", "PS3"], "description": "IEC 62368-1 power source class." },
+                "moppCount": { "type": "integer", "minimum": 1, "maximum": 2, "description": "Means of patient protection (IEC 60601-1, medical only)." },
+                "pollutionDegree": { "$ref": "https://psma.com/peas/utils.json#/$defs/pollutionDegree" },
+                "overvoltageCategory": { "$ref": "https://psma.com/peas/utils.json#/$defs/overvoltageCategory" }
+            }
+        },
+
+        "efficiency": {
+            "title": "efficiency",
+            "description": "Efficiency at declared load points plus no-load/standby input power. In designRequirements the values are minima the design must meet; in datasheetInfo they are the datasheet's declared values.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "points": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["loadFraction", "efficiency"],
+                        "properties": {
+                            "loadFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Fraction of continuous power (80 PLUS uses 0.1/0.2/0.5/1.0; DoE VI 0.25/0.5/0.75/1.0)." },
+                            "efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                            "atInputVoltage": { "type": "number", "exclusiveMinimum": 0, "description": "V (RMS for AC); omit when the declaration is voltage-independent." },
+                            "powerFactorMinimum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "PF at this load point (80 PLUS declares PF per point)." }
+                        }
+                    }
+                },
+                "weighted": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["scheme", "efficiency"],
+                    "properties": {
+                        "scheme": { "type": "string", "enum": ["CEC", "EU", "custom"] },
+                        "efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                    }
+                },
+                "noLoadInputPower": { "type": "number", "minimum": 0, "description": "W. Requirement flavor: maximum allowed; declaration flavor: declared maximum." },
+                "standbyInputPower": { "type": "number", "minimum": 0, "description": "W." }
+            }
+        },
+
+        "derating": {
+            "title": "derating",
+            "description": "One derating declaration: `quantity` reduces along `curve` as `versus` increases.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["quantity", "versus", "curve"],
+            "properties": {
+                "quantity": { "type": "string", "enum": ["outputPower", "outputCurrent", "maximumAmbientTemperature"] },
+                "versus": { "type": "string", "enum": ["ambientTemperature", "inputVoltage", "altitude", "caseTemperature"] },
+                "port": { "type": "string", "description": "Port the derated quantity belongs to; omit for whole-product." },
+                "conditions": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "airflow": { "type": "number", "minimum": 0, "description": "m^3/s (0 = natural convection)." },
+                        "mounting": { "type": "string", "description": "Orientation/mounting condition of this curve (free text: 'horizontal', 'vertical airflow up'...)." }
+                    }
+                },
+                "curve": { "$ref": "https://psma.com/peas/utils.json#/$defs/curve", "description": "xData = the `versus` quantity (SI: degC, V, m); yData = the `quantity` (W, A, or degC)." }
+            }
+        },
+
+        "paralleling": {
+            "title": "paralleling",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["maxUnits", "method"],
+            "properties": {
+                "maxUnits": { "type": "integer", "minimum": 2 },
+                "method": { "type": "string", "enum": ["droop", "activeShare", "wireless"], "description": "wireless = no share bus (e.g. Vicor DCM load-line arrays)." },
+                "shareAccuracy": { "type": "number", "exclusiveMinimum": 0, "description": "Worst-case share imbalance as a fraction." },
+                "droopSlope": { "type": "number", "exclusiveMinimum": 0, "description": "V/A." }
+            }
+        },
+
+        "startup": {
+            "title": "startup",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "turnOnDelay": { "type": "number", "exclusiveMinimum": 0, "description": "Enable/power-applied to output-rising, s." },
+                "riseTime": { "type": "number", "exclusiveMinimum": 0, "description": "10-90% rise, s." },
+                "monotonic": { "type": "boolean" },
+                "prebiasSafe": { "type": "boolean", "description": "Starts into a pre-biased output without sinking current." }
+            }
+        },
+
+        "protection": {
+            "title": "protection",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "mode"],
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": ["OVP", "OCP", "OPP", "OTP", "SCP", "UVP", "inputUVLO", "inputOVLO", "overFrequency", "underFrequency", "antiIslanding", "groundFault"],
+                    "description": "UVP = output undervoltage; inputUVLO/inputOVLO = input under/over-voltage lockout; the last four are grid-tied protections (UL 1741 / IEEE 1547)."
+                },
+                "thresholdRange": { "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance", "description": "Trip threshold in native units of the protected quantity. minimum/maximum express the datasheet trip window; for lockouts the pair doubles as off/on (hysteresis) thresholds." },
+                "mode": { "$ref": "#/$defs/protectionMode" },
+                "port": { "type": "string", "description": "Port name the protection applies to; omit for whole-product / input-side kinds." }
+            }
+        },
+
+        "protectionMode": {
+            "type": "string",
+            "enum": ["hiccup", "latch", "autoRestart", "foldback", "constantCurrent"],
+            "description": "Recovery behavior after trip. constantCurrent = current-limiting without shutdown."
+        },
+
+        "controlInterface": {
+            "title": "controlInterface",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "enable": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["polarity"],
+                    "properties": {
+                        "polarity": { "type": "string", "enum": ["activeHigh", "activeLow"] }
+                    }
+                },
+                "syncIn": { "type": "boolean" },
+                "syncOut": { "type": "boolean" },
+                "digitalInterfaces": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["protocol"],
+                        "properties": {
+                            "protocol": { "type": "string", "enum": ["pmbus", "i2c", "can", "uart", "modbus", "ethernet"] },
+                            "revision": { "type": "string", "description": "Protocol/spec revision (e.g. PMBus 1.3.1)." }
+                        }
+                    }
+                },
+                "telemetry": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "enum": ["voltage", "current", "temperature", "power", "energy", "dutyCycle", "frequency", "status"] }
+                },
+                "margining": { "type": "boolean" }
+            }
+        },
+
+        "cooling": {
+            "title": "cooling",
+            "description": "How the product is cooled. SI airflow (m^3/s), replacing the CFM field of the retired PEAS coolingMethod.",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": { "kind": { "const": "natural" } }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "forced" },
+                        "airflow": { "type": "number", "exclusiveMinimum": 0, "description": "Required airflow, m^3/s." },
+                        "internalFan": { "type": "boolean", "description": "true = the product carries its own fan; false/omitted = system airflow required." }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "conduction" },
+                        "baseplateTemperatureMax": { "type": "number", "description": "Maximum baseplate temperature, degC." }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": { "const": "liquid" },
+                        "flowRate": { "type": "number", "exclusiveMinimum": 0, "description": "Coolant flow, m^3/s." }
+                    }
+                }
+            ]
+        },
+
+        "acousticNoise": {
+            "title": "acousticNoise",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level"],
+            "properties": {
+                "level": { "type": "number", "exclusiveMinimum": 0, "description": "Sound pressure level, dBA (industry-standard non-SI unit, kept deliberately)." },
+                "atAmbient": { "type": "number", "description": "Ambient temperature of the declaration, degC (fan curves make noise ambient-dependent)." }
+            }
+        },
+
+        "complianceItem": {
+            "title": "complianceItem",
+            "description": "One standards target/declaration. Wraps the PEAS complianceTarget with the EMC-specific qualifiers real datasheets carry.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target"],
+            "properties": {
+                "target": { "$ref": "https://psma.com/peas/utils.json#/$defs/complianceTarget" },
+                "criterion": { "type": "string", "enum": ["A", "B", "C"], "description": "Immunity performance criterion (IEC 61000-4-x)." },
+                "condition": { "type": "string", "description": "Conditionality of the claim (e.g. 'with external filter per fig. 21')." }
+            }
+        },
+
+        "reliabilityDeclaration": {
+            "title": "reliabilityDeclaration",
+            "description": "A predicted-reliability figure with its qualifiers (datasheets qualify MTBF by standard, load, temperature and confidence).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mtbf"],
+            "properties": {
+                "mtbf": { "type": "number", "exclusiveMinimum": 0, "description": "Mean time between failures, hours." },
+                "standard": { "$ref": "https://psma.com/peas/utils.json#/$defs/reliabilityStandard" },
+                "conditions": { "$ref": "#/$defs/reliabilityConditions" }
+            }
+        },
+
+        "reliabilityConditions": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ambientTemperature": { "type": "number", "description": "degC." },
+                "loadFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "confidence": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "Statistical confidence level (0.9 = 90%)." }
+            }
+        }
+    }
 }
