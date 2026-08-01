@@ -48,7 +48,7 @@ Everything optional (partial datasheet data validates — family convention).
   `controlInterface`, `isolation` (shapes from `utils.json`, declaration flavor).
 - `thermal` — `operatingTemperature`/`storageTemperature` (dimTol, °C), `cooling`,
   `deratings[]`, `acousticNoise`.
-- `mechanical` — `width`/`height`/`depth` (m), `mass` (kg), `mounting` (PEAS `mountingStyle`),
+- `mechanical` — `width`/`height`/`depth` (m), `mass` (kg), `mounting` (PEAS `mountingStyle`), plus optional `pinout`/`landPattern` (shared PEAS types, 2026-08: the brick's terminal map and recommended land pattern),
   `ingressProtection` (IP code).
 - `reliability` — `reliabilityDeclaration` (`mtbf` hours + standard + conditions).
 - `provenance` — PEAS `provenance` data-source trail.

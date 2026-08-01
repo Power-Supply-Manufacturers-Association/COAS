@@ -57,7 +57,15 @@
                 "depth": { "type": "number", "exclusiveMinimum": 0, "description": "m." },
                 "mass": { "type": "number", "exclusiveMinimum": 0, "description": "kg." },
                 "mounting": { "$ref": "https://psma.com/peas/utils.json#/$defs/mountingStyle" },
-                "ingressProtection": { "type": "string", "description": "IP code (e.g. IP20, IP65)." }
+                "ingressProtection": { "type": "string", "description": "IP code (e.g. IP20, IP65)." },
+                "pinout": {
+                    "description": "Per-terminal function map of the finished converter product (shared PEAS type, hoisted 2026-08): the brick's Vin+/Vin-/Vout+/Vout-/enable/trim/sense terminals, comparable across vendors.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/pinout"
+                },
+                "landPattern": {
+                    "description": "Manufacturer-recommended PCB land pattern of the finished converter product (shared PEAS type, hoisted 2026-08).",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/landPattern"
+                }
             }
         },
 
