@@ -1,0 +1,752 @@
+{
+  "converter": {
+    "manufacturerInfo": {
+      "name": "Texas Instruments",
+      "reference": "PMP10077",
+      "offeringType": "referenceDesign"
+    },
+    "datasheetInfo": {
+      "electrical": {
+        "ports": [
+          {
+            "name": "VIN",
+            "direction": "input",
+            "electrical": {
+              "kind": "dc",
+              "voltage": {
+                "minimum": 21.0,
+                "nominal": 24.0,
+                "maximum": 25.0
+              }
+            }
+          },
+          {
+            "name": "VOUT",
+            "direction": "output",
+            "electrical": {
+              "kind": "dc",
+              "voltage": {
+                "nominal": 200.0
+              },
+              "current": {
+                "maximum": 0.01
+              }
+            }
+          }
+        ],
+        "power": {
+          "continuous": 2.0
+        },
+        "efficiency": {
+          "points": [
+            {
+              "loadFraction": 0.0497,
+              "efficiency": 0.237,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.0995,
+              "efficiency": 0.35700000000000004,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.1992,
+              "efficiency": 0.507,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.3515,
+              "efficiency": 0.653,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.606,
+              "efficiency": 0.6940000000000001,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.977,
+              "efficiency": 0.726,
+              "atInputVoltage": 21.0
+            },
+            {
+              "loadFraction": 0.0497,
+              "efficiency": 0.253,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.0995,
+              "efficiency": 0.354,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.1992,
+              "efficiency": 0.493,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.3515,
+              "efficiency": 0.618,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.606,
+              "efficiency": 0.727,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.999,
+              "efficiency": 0.737,
+              "atInputVoltage": 23.0
+            },
+            {
+              "loadFraction": 0.0498,
+              "efficiency": 0.243,
+              "atInputVoltage": 25.0
+            },
+            {
+              "loadFraction": 0.0995,
+              "efficiency": 0.35200000000000004,
+              "atInputVoltage": 25.0
+            },
+            {
+              "loadFraction": 0.1992,
+              "efficiency": 0.495,
+              "atInputVoltage": 25.0
+            },
+            {
+              "loadFraction": 0.3514,
+              "efficiency": 0.601,
+              "atInputVoltage": 25.0
+            },
+            {
+              "loadFraction": 0.607,
+              "efficiency": 0.723,
+              "atInputVoltage": 25.0
+            },
+            {
+              "loadFraction": 0.999,
+              "efficiency": 0.753,
+              "atInputVoltage": 25.0
+            }
+          ],
+          "noLoadInputPower": 0.23
+        }
+      }
+    },
+    "documentation": {
+      "references": [
+        {
+          "title": "PMP10077 Schematic",
+          "url": "https://www.ti.com/lit/pdf/TIDRE38",
+          "kind": "other",
+          "publisher": "Texas Instruments",
+          "documentId": "TIDRE38"
+        },
+        {
+          "title": "PMP10077 CAD/CAE symbol",
+          "url": "https://www.ti.com/lit/zip/TIDRE40",
+          "kind": "other",
+          "publisher": "Texas Instruments",
+          "documentId": "TIDRE40"
+        },
+        {
+          "title": "PMP10077 Bill of materials (BOM)",
+          "url": "https://www.ti.com/lit/pdf/TIDRE39",
+          "kind": "other",
+          "publisher": "Texas Instruments",
+          "documentId": "TIDRE39"
+        },
+        {
+          "title": "PMP10077 Design Guide",
+          "url": "https://www.ti.com/lit/pdf/TIDU905",
+          "kind": "evaluationBoard",
+          "publisher": "Texas Instruments",
+          "documentId": "TIDU905"
+        }
+      ]
+    },
+    "tas": {
+      "inputs": {
+        "designRequirements": {
+          "efficiency": 0.737,
+          "inputType": "dc",
+          "inputVoltage": {
+            "minimum": 21.0,
+            "nominal": 24.0,
+            "maximum": 25.0
+          },
+          "outputs": [
+            {
+              "name": "VOUT",
+              "voltage": {
+                "nominal": 200.0
+              },
+              "regulation": "voltage"
+            }
+          ]
+        },
+        "operatingPoints": [
+          {
+            "name": "full_load_23V",
+            "inputVoltage": 23.0,
+            "ambientTemperature": 25.0,
+            "outputs": [
+              {
+                "name": "VOUT",
+                "current": 0.00999
+              }
+            ]
+          }
+        ]
+      },
+      "topology": {
+        "stages": [
+          {
+            "name": "power",
+            "role": "switchingCell",
+            "circuit": {
+              "name": "pmp10077-power",
+              "ports": [
+                {
+                  "name": "GND"
+                },
+                {
+                  "name": "VIN"
+                },
+                {
+                  "name": "VO"
+                },
+                {
+                  "name": "GATE"
+                },
+                {
+                  "name": "SRC"
+                }
+              ],
+              "components": [
+                {
+                  "name": "Cin2",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=C3216X7R1H105K"
+                },
+                {
+                  "name": "Co1",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=GRM32DR72E224KW01L"
+                },
+                {
+                  "name": "Co2",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=GRM32DR72E224KW01L"
+                },
+                {
+                  "name": "D1",
+                  "data": "TAS/data/diodes.ndjson?partNumber=UF4007"
+                },
+                {
+                  "name": "L1",
+                  "data": "TAS/data/magnetics.ndjson?partNumber=SDR1005-102KL"
+                },
+                {
+                  "name": "Q1",
+                  "data": "TAS/data/mosfets.ndjson?partNumber=IRF730"
+                },
+                {
+                  "name": "Rsn",
+                  "data": "TAS/data/resistors.ndjson?partNumber=MCR18EZHFSR082"
+                }
+              ],
+              "connections": [
+                {
+                  "name": "GND",
+                  "endpoints": [
+                    {
+                      "component": "Cin2",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Co1",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Co2",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Rsn",
+                      "pin": "1"
+                    },
+                    {
+                      "port": "GND"
+                    }
+                  ]
+                },
+                {
+                  "name": "VIN",
+                  "endpoints": [
+                    {
+                      "component": "Cin2",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "L1",
+                      "pin": "primary_start"
+                    },
+                    {
+                      "port": "VIN"
+                    }
+                  ]
+                },
+                {
+                  "name": "VO",
+                  "endpoints": [
+                    {
+                      "component": "Co1",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Co2",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "D1",
+                      "pin": "cathode"
+                    },
+                    {
+                      "port": "VO"
+                    }
+                  ]
+                },
+                {
+                  "name": "SW",
+                  "endpoints": [
+                    {
+                      "component": "D1",
+                      "pin": "anode"
+                    },
+                    {
+                      "component": "L1",
+                      "pin": "primary_end"
+                    },
+                    {
+                      "component": "Q1",
+                      "pin": "drain"
+                    }
+                  ]
+                },
+                {
+                  "name": "GATE",
+                  "endpoints": [
+                    {
+                      "component": "Q1",
+                      "pin": "gate"
+                    },
+                    {
+                      "port": "GATE"
+                    }
+                  ]
+                },
+                {
+                  "name": "SRC",
+                  "endpoints": [
+                    {
+                      "component": "Q1",
+                      "pin": "source"
+                    },
+                    {
+                      "component": "Rsn",
+                      "pin": "2"
+                    },
+                    {
+                      "port": "SRC"
+                    }
+                  ]
+                }
+              ]
+            },
+            "inputPort": {
+              "port": "VIN",
+              "type": "dcBus"
+            },
+            "outputPort": {
+              "port": "VO",
+              "type": "dcOutput"
+            }
+          },
+          {
+            "name": "control",
+            "role": "control",
+            "controlImplementation": "physical",
+            "circuit": {
+              "name": "pmp10077-control",
+              "ports": [
+                {
+                  "name": "GND"
+                },
+                {
+                  "name": "VIN"
+                },
+                {
+                  "name": "VO"
+                },
+                {
+                  "name": "GATE"
+                },
+                {
+                  "name": "SRC"
+                }
+              ],
+              "components": [
+                {
+                  "name": "Cbyp",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=C1608X7R1H104K"
+                },
+                {
+                  "name": "Cc",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=C1608X7R1C224K"
+                },
+                {
+                  "name": "Cc2",
+                  "data": "TAS/data/capacitors.ndjson?partNumber=C1608C0G1H471J"
+                },
+                {
+                  "name": "R100",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW0805806KFKEA"
+                },
+                {
+                  "name": "Rbyp",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW060310R0FKEA"
+                },
+                {
+                  "name": "Rc",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW06031K00FKEA"
+                },
+                {
+                  "name": "Rdr",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW060310R0FKEA"
+                },
+                {
+                  "name": "Rfa",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW0603221KFKEA"
+                },
+                {
+                  "name": "Rfbb",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW060310K2FKEA"
+                },
+                {
+                  "name": "Rfbt",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW0805806KFKEA"
+                },
+                {
+                  "name": "Rsl",
+                  "data": "TAS/data/resistors.ndjson?partNumber=CRCW06031K30FKEA"
+                },
+                {
+                  "name": "U1",
+                  "data": "TAS/data/controllers.ndjson?partNumber=LM3478MM"
+                }
+              ],
+              "connections": [
+                {
+                  "name": "GND",
+                  "endpoints": [
+                    {
+                      "component": "Cbyp",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Cc2",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Rc",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Rfa",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Rfbb",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "AGND"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "PGND"
+                    },
+                    {
+                      "port": "GND"
+                    }
+                  ]
+                },
+                {
+                  "name": "VIN_FILT",
+                  "endpoints": [
+                    {
+                      "component": "Cbyp",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Rbyp",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "VIN"
+                    }
+                  ]
+                },
+                {
+                  "name": "COMP",
+                  "endpoints": [
+                    {
+                      "component": "Cc",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Cc2",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "COMP"
+                    }
+                  ]
+                },
+                {
+                  "name": "COMP_R",
+                  "endpoints": [
+                    {
+                      "component": "Cc",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Rc",
+                      "pin": "2"
+                    }
+                  ]
+                },
+                {
+                  "name": "FB",
+                  "endpoints": [
+                    {
+                      "component": "Rfbb",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "Rfbt",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "FB"
+                    }
+                  ]
+                },
+                {
+                  "name": "FB_MID",
+                  "endpoints": [
+                    {
+                      "component": "R100",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "Rfbt",
+                      "pin": "2"
+                    }
+                  ]
+                },
+                {
+                  "name": "VIN",
+                  "endpoints": [
+                    {
+                      "component": "Rbyp",
+                      "pin": "2"
+                    },
+                    {
+                      "port": "VIN"
+                    }
+                  ]
+                },
+                {
+                  "name": "VO",
+                  "endpoints": [
+                    {
+                      "component": "R100",
+                      "pin": "2"
+                    },
+                    {
+                      "port": "VO"
+                    }
+                  ]
+                },
+                {
+                  "name": "ISEN",
+                  "endpoints": [
+                    {
+                      "component": "Rsl",
+                      "pin": "1"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "ISEN"
+                    }
+                  ]
+                },
+                {
+                  "name": "GATE",
+                  "endpoints": [
+                    {
+                      "component": "Rdr",
+                      "pin": "1"
+                    },
+                    {
+                      "port": "GATE"
+                    }
+                  ]
+                },
+                {
+                  "name": "SRC",
+                  "endpoints": [
+                    {
+                      "component": "Rsl",
+                      "pin": "2"
+                    },
+                    {
+                      "port": "SRC"
+                    }
+                  ]
+                },
+                {
+                  "name": "DR",
+                  "endpoints": [
+                    {
+                      "component": "Rdr",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "DR"
+                    }
+                  ]
+                },
+                {
+                  "name": "FA_SD",
+                  "endpoints": [
+                    {
+                      "component": "Rfa",
+                      "pin": "2"
+                    },
+                    {
+                      "component": "U1",
+                      "pin": "FA/SD"
+                    }
+                  ]
+                }
+              ]
+            },
+            "ports": [
+              {
+                "port": "GND",
+                "type": "control"
+              },
+              {
+                "port": "VIN",
+                "type": "control"
+              },
+              {
+                "port": "VO",
+                "type": "control"
+              },
+              {
+                "port": "GATE",
+                "type": "control"
+              },
+              {
+                "port": "SRC",
+                "type": "control"
+              }
+            ]
+          }
+        ],
+        "interStageConnections": [
+          {
+            "name": "GATE",
+            "kind": "wire",
+            "endpoints": [
+              {
+                "stage": "power",
+                "port": "GATE"
+              },
+              {
+                "stage": "control",
+                "port": "GATE"
+              }
+            ]
+          },
+          {
+            "name": "GND",
+            "kind": "externalPort",
+            "direction": "bidirectional",
+            "endpoints": [
+              {
+                "stage": "power",
+                "port": "GND"
+              },
+              {
+                "stage": "control",
+                "port": "GND"
+              }
+            ]
+          },
+          {
+            "name": "SRC",
+            "kind": "wire",
+            "endpoints": [
+              {
+                "stage": "power",
+                "port": "SRC"
+              },
+              {
+                "stage": "control",
+                "port": "SRC"
+              }
+            ]
+          },
+          {
+            "name": "VIN",
+            "kind": "externalPort",
+            "direction": "input",
+            "endpoints": [
+              {
+                "stage": "power",
+                "port": "VIN"
+              },
+              {
+                "stage": "control",
+                "port": "VIN"
+              }
+            ]
+          },
+          {
+            "name": "VO",
+            "kind": "externalPort",
+            "direction": "output",
+            "endpoints": [
+              {
+                "stage": "power",
+                "port": "VO"
+              },
+              {
+                "stage": "control",
+                "port": "VO"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

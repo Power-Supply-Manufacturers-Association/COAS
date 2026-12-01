@@ -117,6 +117,7 @@
     "manufacturerInfo": {
       "name": "MEAN WELL",
       "reference": "RSP-750-48",
+      "offeringType": "commercialProduct",
       "status": "production",
       "description": "750 W single-output enclosed AC-DC power supply with PFC.",
       "datasheetUrl": "https://www.meanwell.com/Upload/PDF/RSP-750/RSP-750-SPEC.PDF"

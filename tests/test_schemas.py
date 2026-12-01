@@ -238,3 +238,34 @@ def test_bidirectional_port_with_reverse(coas_validator, blackbox_doc):
         "reverse": {"current": 90.0, "power": 30000.0},
     })
     assert_valid(coas_validator, blackbox_doc)
+
+
+# --- manufacturerInfo (COAS-own closed object, offeringType) -----------------
+
+
+def test_offering_type_values(coas_validator, blackbox_doc):
+    for value in ("commercialProduct", "referenceDesign", "evaluationBoard"):
+        blackbox_doc["converter"]["manufacturerInfo"]["offeringType"] = value
+        assert_valid(coas_validator, blackbox_doc)
+
+
+def test_offering_type_unknown_value_refused(coas_validator, blackbox_doc):
+    blackbox_doc["converter"]["manufacturerInfo"]["offeringType"] = "demoKit"
+    assert_invalid(coas_validator, blackbox_doc)
+
+
+def test_manufacturer_info_is_closed(coas_validator, blackbox_doc):
+    blackbox_doc["converter"]["manufacturerInfo"]["typoField"] = 1
+    assert_invalid(coas_validator, blackbox_doc)
+
+
+def test_manufacturer_info_requires_name(coas_validator, blackbox_doc):
+    del blackbox_doc["converter"]["manufacturerInfo"]["name"]
+    assert_invalid(coas_validator, blackbox_doc)
+
+
+def test_manufacturer_info_carries_every_peas_field(registry):
+    """COAS copies the PEAS manufacturerInfo fields by pointer; a field PEAS adds later must be added here too."""
+    peas = json.loads((WORKSPACE / "PEAS/schemas/utils.json").read_text())["$defs"]["manufacturerInfo"]["properties"]
+    coas = json.loads((REPO / "schemas/converter.json").read_text())["properties"]["manufacturerInfo"]["properties"]
+    assert set(peas) <= set(coas), sorted(set(peas) - set(coas))

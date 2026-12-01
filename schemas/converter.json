@@ -9,8 +9,27 @@
     "required": ["manufacturerInfo"],
     "properties": {
         "manufacturerInfo": {
-            "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo",
-            "description": "Manufacturer identity and part number of the finished converter (not its constituent components, which carry their own manufacturerInfo inside TAS)."
+            "description": "Manufacturer identity of the finished converter, reference design or evaluation board (not its constituent components, which carry their own manufacturerInfo inside TAS). COAS builds its own closed object from the PEAS manufacturerInfo field definitions (by JSON pointer) and adds offeringType.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+                "name": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/name" },
+                "reference": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/reference" },
+                "status": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status" },
+                "description": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/description" },
+                "orderCode": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderCode" },
+                "datasheetUrl": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/datasheetUrl" },
+                "family": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/family" },
+                "series": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/series" },
+                "spiceModel": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/spiceModel" },
+                "provenance": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/provenance" },
+                "offeringType": {
+                    "type": "string",
+                    "enum": ["commercialProduct", "referenceDesign", "evaluationBoard"],
+                    "description": "What the record describes. commercialProduct: an orderable end product (a PSU, a brick). referenceDesign: a manufacturer's documented design (design guide / report), whether or not a board is sold; the board's order code, if any, goes in orderCode. evaluationBoard: an orderable board made to evaluate a part, not an end product. Absent = not stated."
+                }
+            }
         },
 
         "datasheetInfo": { "$ref": "./converter/datasheetInfo.json" },

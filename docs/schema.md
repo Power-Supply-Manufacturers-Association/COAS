@@ -32,7 +32,7 @@ designRequirements/datasheetInfo split of the PEAS component families.
 
 | Field | Required | Notes |
 |---|---|---|
-| `manufacturerInfo` | **yes** | PEAS `manufacturerInfo` — identity of the finished good. |
+| `manufacturerInfo` | **yes** | Identity of the finished good. COAS-own closed object: every PEAS `manufacturerInfo` field (`name` required, `reference`, `status`, `description`, `orderCode`, `datasheetUrl`, `family`, `series`, `spiceModel`, `provenance`, referenced by JSON pointer) plus optional `offeringType` ∈ `commercialProduct` (orderable end product) / `referenceDesign` (manufacturer's documented design, board sold or not; an EVM's order code goes in `orderCode`) / `evaluationBoard` (orderable board for evaluating a part). A field added later to PEAS `manufacturerInfo` must be added here too. |
 | `datasheetInfo` | no | See below. The only electrical description of a black-box product. |
 | `tas` | no | Unmodified TAS document. Present = white-box designed product; absent = black-box catalog product. |
 | `commerce` | no | `distributors[]` (PEAS), `substitutes[]` (PEAS), `listPrice`, `leadTimeWeeks`, `minimumOrderQuantity`. |
