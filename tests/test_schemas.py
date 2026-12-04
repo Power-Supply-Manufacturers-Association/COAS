@@ -269,3 +269,40 @@ def test_manufacturer_info_carries_every_peas_field(registry):
     peas = json.loads((WORKSPACE / "PEAS/schemas/utils.json").read_text())["$defs"]["manufacturerInfo"]["properties"]
     coas = json.loads((REPO / "schemas/converter.json").read_text())["properties"]["manufacturerInfo"]["properties"]
     assert set(peas) <= set(coas), sorted(set(peas) - set(coas))
+
+
+# --- bomSubstitutions (Alf approved 2026-12-05) -------------------------------
+
+
+@pytest.fixture()
+def whitebox_doc():
+    return json.loads((REPO / "examples/01_buck_module_whitebox.json").read_text())
+
+
+def test_bom_substitution_example_has_entry(coas_validator, whitebox_doc):
+    """Guard: the white-box example carries a bomSubstitutions entry, so the negatives below mutate a real one."""
+    assert whitebox_doc["converter"]["bomSubstitutions"]
+    assert_valid(coas_validator, whitebox_doc)
+
+
+def test_bom_substitution_unknown_reason_refused(coas_validator, whitebox_doc):
+    whitebox_doc["converter"]["bomSubstitutions"][0]["reason"] = "equivalentPart"
+    assert_invalid(coas_validator, whitebox_doc)
+
+
+@pytest.mark.parametrize("field", ["stage", "component", "printedCode", "reason", "sourceUrl"])
+def test_bom_substitution_requires_field(coas_validator, whitebox_doc, field):
+    del whitebox_doc["converter"]["bomSubstitutions"][0][field]
+    assert_invalid(coas_validator, whitebox_doc)
+
+
+def test_bom_substitution_entry_is_closed(coas_validator, whitebox_doc):
+    whitebox_doc["converter"]["bomSubstitutions"][0]["note"] = "free text"
+    assert_invalid(coas_validator, whitebox_doc)
+
+
+def test_bom_substitutions_require_tas(coas_validator, whitebox_doc):
+    del whitebox_doc["converter"]["tas"]
+    assert_invalid(coas_validator, whitebox_doc)
+    del whitebox_doc["converter"]["bomSubstitutions"]
+    assert_valid(coas_validator, whitebox_doc)

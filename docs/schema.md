@@ -39,6 +39,7 @@ designRequirements/datasheetInfo split of the PEAS component families.
 | `qualification` | no | `certifications[]` (granted; `standard` req, + `edition`/`class`/`certificateNumber`/`issuer`/dates/`scope`), `declarationsOfConformity[]`, `testReports[]`. Distinct from `inputs.designRequirements.compliance` (targets). |
 | `lifecycle` | no | `status` enum (preview/prototype/production/nrnd/lastTimeBuy/obsolete), dates, `revision`, `previousRevisions[]`. |
 | `documentation` | no | `references[]` (`title` req; `url`, `kind` enum, `publisher`, `publishedDate`, `documentId`). |
+| `bomSubstitutions` | no | Allowed only when `tas` is present (a `not` rule). Non-empty array of closed entries for BOM lines whose CIAS component `data` URI points at a different catalogue part than the code the design's BOM prints: the URI points at the live catalogue part, the entry keeps what the BOM printed. Each entry: `stage` (TAS stage name), `component` (CIAS component name/designator in that stage), `printedCode` (the code exactly as the BOM prints it), `reason`, `sourceUrl` (the manufacturer page or document stating the succession or packaging scheme) required; `printedManufacturer`, `retrievedDate` optional. `reason` is a closed enum: `vendorNamedSuccessor` (the manufacturer names the catalogue part as the successor of the printed code) / `packagingVariant` (same part; the codes differ only in a packaging/termination letter the manufacturer documents). A new reason needs a new enum value, never free text. |
 
 ## `converter/datasheetInfo.json`
 
@@ -134,11 +135,15 @@ Loss and temperature breakdowns are deliberately absent — they are `tas.output
 - `direction` in a portCondition is required iff the port is `bidirectional`.
 - Input-direction-only / output-direction-only port fields (marked in descriptions).
 - COAS-vs-embedded-TAS consistency (the SUSPICIOUS rule above).
+- `bomSubstitutions[].stage` resolves to a `tas.topology.stages[].name`, `component` to a component of that
+  stage's circuit, and `printedCode` differs from the partNumber in that component's `data` URI (checked by the
+  reference-designs integrity test in `TAS/tests/test_data.py`).
 
 ## Examples
 
 - `examples/01_buck_module_whitebox.json` — designed PoL module with embedded TAS, contract,
-  declaration points and simulated results.
+  declaration points and simulated results; one `bomSubstitutions` entry (L1 printed with a retired
+  Coilcraft packaging letter, the URI points at the live code).
 - `examples/02_acdc_psu_blackbox.json` — Mean-Well-style enclosed AC-DC PSU: full
   datasheetInfo (dual AC/DC input, trim, barriers, deratings, paralleling), commerce,
   qualification, measured outputs. No `tas`.

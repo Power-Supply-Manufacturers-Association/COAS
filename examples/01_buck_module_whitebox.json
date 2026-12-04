@@ -148,7 +148,18 @@
         ]
       }
     },
-    "lifecycle": { "status": "prototype" }
+    "lifecycle": { "status": "prototype" },
+    "bomSubstitutions": [
+      {
+        "stage": "power_stage",
+        "component": "L1",
+        "printedCode": "XAL5030-223MEB",
+        "printedManufacturer": "Coilcraft",
+        "reason": "packagingVariant",
+        "sourceUrl": "https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf",
+        "retrievedDate": "2026-12-04"
+      }
+    ]
   },
   "outputs": [
     {
