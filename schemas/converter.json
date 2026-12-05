@@ -197,8 +197,8 @@
                     "component":    { "type": "string", "description": "CIAS component name (designator) in that stage." },
                     "printedCode":  { "type": "string", "description": "The part code exactly as the design's BOM prints it." },
                     "printedManufacturer": { "type": "string" },
-                    "reason": { "enum": ["vendorNamedSuccessor", "packagingVariant"],
-                                "description": "vendorNamedSuccessor: the manufacturer names the catalogue part as the successor of the printed code. packagingVariant: same part, the codes differ only in a packaging/termination letter the manufacturer documents." },
+                    "reason": { "enum": ["vendorNamedSuccessor", "packagingVariant", "revisionSuffix"],
+                                "description": "vendorNamedSuccessor: the manufacturer names the catalogue part as the successor of the printed code. packagingVariant: same part, the codes differ only in a packaging/termination letter the manufacturer documents. revisionSuffix: same part, the BOM prints the catalogue part number with a vendor revision suffix appended (e.g. \"750316002 Rev01\" vs \"750316002\"); the suffix only names a document/drawing revision the manufacturer documents." },
                     "sourceUrl": { "type": "string", "format": "uri",
                                    "description": "The manufacturer page or document that states the succession or the packaging scheme." },
                     "retrievedDate": { "type": "string", "format": "date" }

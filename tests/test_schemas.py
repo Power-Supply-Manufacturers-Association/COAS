@@ -285,6 +285,13 @@ def test_bom_substitution_example_has_entry(coas_validator, whitebox_doc):
     assert_valid(coas_validator, whitebox_doc)
 
 
+@pytest.mark.parametrize("reason", ["vendorNamedSuccessor", "packagingVariant", "revisionSuffix"])
+def test_bom_substitution_known_reason_accepted(coas_validator, whitebox_doc, reason):
+    """Every value of the closed reason enum validates (revisionSuffix: Alf approved 2026-12-05)."""
+    whitebox_doc["converter"]["bomSubstitutions"][0]["reason"] = reason
+    assert_valid(coas_validator, whitebox_doc)
+
+
 def test_bom_substitution_unknown_reason_refused(coas_validator, whitebox_doc):
     whitebox_doc["converter"]["bomSubstitutions"][0]["reason"] = "equivalentPart"
     assert_invalid(coas_validator, whitebox_doc)
