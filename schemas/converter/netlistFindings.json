@@ -1,0 +1,113 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/coas/converter/netlistFindings.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "netlistFindings",
+    "description": "What a netlist audit found about a converter's schematic that the circuit (tas) cannot express: the verdict on every IC pin the drawing leaves open, and the supply terminals that come from outside the board. Findings are typed: the verdict, rule and reason are closed enums and there is no free-text decision field. A quote and its source are carried only where a datasheet rule decides the pin (accepted, violation).",
+    "type": "object",
+    "additionalProperties": false,
+    "minProperties": 1,
+    "properties": {
+        "pinFindings": {
+            "description": "One entry per IC pin that sits on no net or on a one-pin net in the drawing, each with exactly one verdict.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/pinFinding" }
+        },
+        "supplyTerminals": {
+            "description": "External supply terminals: a power port drawn once in the whole design, on a net with one pin, whose supply comes from outside the board.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/supplyTerminal" }
+        }
+    },
+
+    "$defs": {
+        "evidence": {
+            "description": "An exact quotation from a published document, with where it sits. Not a PEAS provenance entry: provenance has no page or quote slot.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["quote", "sourceUrl", "page"],
+            "properties": {
+                "quote": { "type": "string", "pattern": "\\S", "description": "The passage exactly as the document prints it." },
+                "sourceUrl": { "type": "string", "format": "uri", "description": "The document (the IC's datasheet for a pin rule; a document of the design for a supply voltage)." },
+                "page": { "type": "integer", "minimum": 1, "description": "1-based page of the document that carries the quote." }
+            }
+        },
+
+        "pinFinding": {
+            "title": "pinFinding",
+            "description": "The verdict on one open IC pin. `verdict` selects the branch. accepted: a datasheet rule quoted in `evidence` says the pin may stay open as drawn; `rule` names the rule. violation: the datasheet asks for a connection the design does not draw; `rule` is connectIfUnused; kept as drawn. review: no quotable rule decides the pin yet; `reason` says why. missedWire: the pin's net carries a drawn name but no other member, a likely wire the extraction missed. labelOnly: the pin carries only a drawn label (no wire, no other member).",
+            "type": "object",
+            "required": ["designator", "pin", "pinName", "verdict"],
+            "properties": {
+                "stage": { "type": "string", "description": "TAS stage name holding the component. Optional; give it when the designator repeats across TAS stages, so the finding names one component (as bomSubstitutions[].stage does)." },
+                "designator": { "type": "string", "minLength": 1, "description": "Reference designator of the IC as the schematic prints it (U10): the CIAS component name in its TAS stage." },
+                "pin": { "type": "string", "minLength": 1, "description": "Pin number or ball as the package names it (a string: 'A1' is a pin)." },
+                "pinName": { "type": "string", "minLength": 1, "description": "Pin name as the schematic symbol draws it." },
+                "verdict": { "enum": ["accepted", "review", "missedWire", "violation", "labelOnly"] }
+            },
+            "oneOf": [
+                {
+                    "properties": {
+                        "verdict": { "const": "accepted" },
+                        "rule": {
+                            "enum": ["noConnect", "doNotConnect", "unusedOutput", "mayFloat"],
+                            "description": "noConnect: the datasheet calls the pin NC. doNotConnect: DNC, must stay open. unusedOutput: an output that may stay open. mayFloat: an input that may float."
+                        },
+                        "evidence": { "$ref": "#/$defs/evidence" }
+                    },
+                    "required": ["verdict", "rule", "evidence"]
+                },
+                {
+                    "properties": {
+                        "verdict": { "const": "violation" },
+                        "rule": {
+                            "const": "connectIfUnused",
+                            "description": "The datasheet says the pin must be connected when unused; the design leaves it open."
+                        },
+                        "evidence": { "$ref": "#/$defs/evidence" }
+                    },
+                    "required": ["verdict", "rule", "evidence"]
+                },
+                {
+                    "properties": {
+                        "verdict": { "const": "review" },
+                        "reason": {
+                            "enum": ["partNotCurated", "pinNotCurated", "tieAlsoRecommended", "needsConfiguration", "figureLabelOnly", "roleDependent", "outputOnly"],
+                            "description": "partNotCurated: the part number matches no curated part. pinNotCurated: the part is curated, the pin is not. tieAlsoRecommended: open is allowed but the datasheet recommends tying it. needsConfiguration: open only once firmware configures the pin. figureLabelOnly: the only support is a figure label or note, not a pin rule. roleDependent: the rule holds for one role of the part only. outputOnly: the datasheet shows only that the pin is an output."
+                        }
+                    },
+                    "required": ["verdict", "reason"]
+                },
+                { "properties": { "verdict": { "const": "missedWire" } }, "required": ["verdict"] },
+                { "properties": { "verdict": { "const": "labelOnly" } }, "required": ["verdict"] }
+            ],
+            "unevaluatedProperties": false
+        },
+
+        "supplyTerminal": {
+            "title": "supplyTerminal",
+            "description": "A supply that enters from outside the board. `voltage` is present only when a document of the design prints it; absent means unstated, never read out of the port's name.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "net"],
+            "properties": {
+                "stage": { "type": "string", "description": "TAS stage name holding the terminal's net. Optional; give it when the name or net repeats across TAS stages, so the entry names one terminal (as bomSubstitutions[].stage does)." },
+                "name": { "type": "string", "minLength": 1, "description": "The power port's name as drawn (VDD_3R3_STBY)." },
+                "net": { "type": "string", "minLength": 1, "description": "The net it sits on, as named in the design's netlist." },
+                "voltage": {
+                    "description": "The stated supply voltage with where the design's own documents print it.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["value", "evidence"],
+                    "properties": {
+                        "value": { "type": "number", "description": "V." },
+                        "evidence": { "$ref": "#/$defs/evidence" },
+                        "provenance": { "$ref": "https://psma.com/peas/utils.json#/$defs/provenance" }
+                    }
+                }
+            }
+        }
+    }
+}

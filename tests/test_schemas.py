@@ -313,3 +313,111 @@ def test_bom_substitutions_require_tas(coas_validator, whitebox_doc):
     assert_invalid(coas_validator, whitebox_doc)
     del whitebox_doc["converter"]["bomSubstitutions"]
     assert_valid(coas_validator, whitebox_doc)
+
+
+# --- netlistFindings (Alf approved 2026-12-09, with the optional `stage` key) --
+
+# Worked example. SYNTHETIC: the designators, quotes and URLs are illustrative fixture
+# values (the schema does not resolve designators into `tas`; integrity code does), not
+# findings about a real design. It rides on the white-box example, which has the `tas`
+# that netlistFindings requires.
+NETLIST_FINDINGS_EXAMPLE = {
+    "pinFindings": [
+        {
+            "designator": "U10", "pin": "7", "pinName": "ENSR", "verdict": "violation", "rule": "connectIfUnused",
+            "evidence": {"quote": "If the synchronous rectifier is not used, connect ENSR to GND.",
+                         "sourceUrl": "https://www.ti.com/lit/ds/symlink/example.pdf", "page": 6},
+        },
+        {
+            "designator": "U1", "pin": "4", "pinName": "NC", "verdict": "accepted", "rule": "noConnect",
+            "evidence": {"quote": "NC: no internal connection.",
+                         "sourceUrl": "https://www.ti.com/lit/ds/symlink/example.pdf", "page": 3},
+        },
+        {"designator": "U2", "pin": "A1", "pinName": "PA0", "verdict": "review", "reason": "needsConfiguration"},
+        {"designator": "U3", "pin": "12", "pinName": "FB2", "verdict": "missedWire"},
+        {"designator": "U3", "pin": "13", "pinName": "SYNC", "verdict": "labelOnly"},
+    ],
+    "supplyTerminals": [
+        {
+            "name": "VDD_3R3_STBY", "net": "N_R212_2",
+            "voltage": {
+                "value": 3.3,
+                "evidence": {"quote": "Standby supply: 3.3 V from the host board.",
+                             "sourceUrl": "https://www.ti.com/lit/pdf/EXAMPLE", "page": 2},
+                "provenance": [{"source": "manufacturerDatasheet", "sourceUrl": "https://www.ti.com/lit/pdf/EXAMPLE",
+                                "verification": "valuesReadFromSource", "verificationDate": "2026-12-09"}],
+            },
+        },
+        {"name": "VBUS_EXT", "net": "N_J1_1"},
+    ],
+}
+
+
+@pytest.fixture()
+def findings_doc(whitebox_doc):
+    whitebox_doc["converter"]["netlistFindings"] = copy.deepcopy(NETLIST_FINDINGS_EXAMPLE)
+    return whitebox_doc
+
+
+@pytest.fixture(scope="session")
+def netlist_findings_validator(registry):
+    schema = json.loads((REPO / "schemas/converter/netlistFindings.json").read_text())
+    return Draft202012Validator(schema, registry=registry)
+
+
+def test_netlist_findings_fragment_validates(netlist_findings_validator):
+    assert_valid(netlist_findings_validator, NETLIST_FINDINGS_EXAMPLE)
+
+
+def test_netlist_findings_full_record_validates(coas_validator, findings_doc):
+    """Guard: the worked example is valid, so each negative below fails for its own mutation only."""
+    assert_valid(coas_validator, findings_doc)
+
+
+def _nf(doc):
+    return doc["converter"]["netlistFindings"]
+
+
+NETLIST_FINDINGS_NEGATIVES = {
+    "accepted_without_evidence": lambda nf: nf["pinFindings"][1].pop("evidence"),
+    "review_carrying_evidence": lambda nf: nf["pinFindings"][2].update(evidence=copy.deepcopy(nf["pinFindings"][1]["evidence"])),
+    "unknown_rule": lambda nf: nf["pinFindings"][1].update(rule="mayBeOpen"),
+    "violation_with_rule_noConnect": lambda nf: nf["pinFindings"][0].update(rule="noConnect"),
+    "unknown_reason": lambda nf: nf["pinFindings"][2].update(reason="because"),
+    "free_text_note_key": lambda nf: nf["pinFindings"][3].update(note="x"),
+    "evidence_page_0": lambda nf: nf["pinFindings"][0]["evidence"].update(page=0),
+    "voltage_without_evidence": lambda nf: nf["supplyTerminals"][0]["voltage"].pop("evidence"),
+    "empty_netlist_findings": lambda nf: [nf.pop("pinFindings"), nf.pop("supplyTerminals")],
+}
+
+
+@pytest.mark.parametrize("mutation", sorted(NETLIST_FINDINGS_NEGATIVES))
+def test_netlist_findings_negative(coas_validator, findings_doc, mutation):
+    NETLIST_FINDINGS_NEGATIVES[mutation](_nf(findings_doc))
+    assert_invalid(coas_validator, findings_doc)
+
+
+def test_netlist_findings_require_tas(coas_validator, findings_doc):
+    del findings_doc["converter"]["tas"]
+    del findings_doc["converter"]["bomSubstitutions"]  # isolate the netlistFindings -> tas rule
+    assert_invalid(coas_validator, findings_doc)
+    del findings_doc["converter"]["netlistFindings"]
+    assert_valid(coas_validator, findings_doc)
+
+
+def test_netlist_findings_stage_key(coas_validator, findings_doc):
+    """Optional `stage` (as bomSubstitutions[].stage): the same designator/pin may be reported once per TAS stage,
+    on every verdict branch and on supply terminals; a non-string stage is refused."""
+    nf = _nf(findings_doc)
+    for entry in nf["pinFindings"]:
+        entry["stage"] = "power_stage"
+    twin = copy.deepcopy(nf["pinFindings"][3])
+    twin["stage"] = "controller"
+    nf["pinFindings"].append(twin)
+    nf["supplyTerminals"][1]["stage"] = "power_stage"
+    assert_valid(coas_validator, findings_doc)
+    nf["pinFindings"][0]["stage"] = 1
+    assert_invalid(coas_validator, findings_doc)
+    nf["pinFindings"][0]["stage"] = "power_stage"
+    nf["supplyTerminals"][0]["stage"] = ["power_stage"]
+    assert_invalid(coas_validator, findings_doc)

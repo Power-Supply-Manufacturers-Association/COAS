@@ -185,6 +185,7 @@
                 }
             }
         },
+        "netlistFindings": { "$ref": "./converter/netlistFindings.json" },
         "bomSubstitutions": {
             "description": "BOM lines whose CIAS component `data` URI points at a different catalogue part than the code the design's BOM prints. The component's URI points at the live catalogue part; each entry carries the printed code and why the two differ. Allowed only when `tas` is present. Referential integrity (stage and component exist in `tas`; printedCode differs from the URI's partNumber) is checked by integrity code, not by this schema.",
             "type": "array",
@@ -207,6 +208,7 @@
             }
         }
     },
+    "dependentRequired": { "netlistFindings": ["tas"] },
     "not": {
         "$comment": "bomSubstitutions present requires tas present.",
         "required": ["bomSubstitutions"],
