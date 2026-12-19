@@ -73,7 +73,7 @@ Required: `ports`, `power`.
 | `ports[]` | see `utils.json#port` below |
 | `power` | `{ continuous* (W), peak?, peakDuration?, overload[]? {level (fraction >1), duration (s)} }` |
 | `isolation` | `{ barriers[] {from*, to*, withstandVoltage* (V), workingVoltage?, type* functional/basic/supplementary/reinforced} — from/to are port names or `chassis`; touchCurrentMax? (A), safetyClass? I/II/III, esClass?, psClass?, moppCount?, pollutionDegree?, overvoltageCategory? }` |
-| `efficiency` | `{ points[] {loadFraction*, efficiency*, atInputVoltage?, powerFactorMinimum?}, weighted? {scheme CEC/EU/custom, efficiency}, noLoadInputPower? (W), standbyInputPower? (W) }` — mandates (80 PLUS, DoE VI...) are `compliance[]` targets, not a separate enum |
+| `efficiency` | `{ points[] {loadFraction* (> 0; may exceed 1 for a point measured above the rated load), efficiency*, atInputVoltage?, powerFactorMinimum?}, weighted? {scheme CEC/EU/custom, efficiency}, noLoadInputPower? (W), standbyInputPower? (W) }` — mandates (80 PLUS, DoE VI...) are `compliance[]` targets, not a separate enum |
 | `protections[]` | `{ kind* (OVP/OCP/OPP/OTP/SCP/UVP/inputUVLO/inputOVLO/overFrequency/underFrequency/antiIslanding/groundFault), thresholdRange? (dimTol, native units), mode* (hiccup/latch/autoRestart/foldback/constantCurrent), port? }` |
 | `startup` | `{ turnOnDelay?, riseTime?, monotonic?, prebiasSafe? }` |
 | `controlInterface` | `{ enable? {polarity*}, syncIn?, syncOut?, digitalInterfaces[]? {protocol* pmbus/i2c/can/uart/modbus/ethernet, revision?}, telemetry[]?, margining? }` |

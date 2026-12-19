@@ -190,6 +190,20 @@ def test_efficiency_fraction_bounds(coas_validator, blackbox_doc):
     assert_invalid(coas_validator, blackbox_doc)
 
 
+@pytest.mark.parametrize("where", ["inputs", "converter"])
+def test_efficiency_point_above_rated_load_accepted(coas_validator, blackbox_doc, where):
+    # a maker's row measured slightly above the rating (TI PMP8673: 3.021 A on 3 A)
+    eff = (blackbox_doc["inputs"]["designRequirements"] if where == "inputs"
+           else blackbox_doc["converter"]["datasheetInfo"]["electrical"])["efficiency"]
+    eff["points"][0]["loadFraction"] = 1.007
+    assert_valid(coas_validator, blackbox_doc)
+
+
+def test_efficiency_point_zero_load_refused(coas_validator, blackbox_doc):
+    blackbox_doc["converter"]["datasheetInfo"]["electrical"]["efficiency"]["points"][0]["loadFraction"] = 0
+    assert_invalid(coas_validator, blackbox_doc)
+
+
 def test_protection_kind_enum(coas_validator, blackbox_doc):
     blackbox_doc["inputs"]["designRequirements"]["protections"][0]["kind"] = "OVT"
     assert_invalid(coas_validator, blackbox_doc)

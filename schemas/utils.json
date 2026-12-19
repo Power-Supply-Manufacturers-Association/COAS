@@ -333,7 +333,7 @@
                         "additionalProperties": false,
                         "required": ["loadFraction", "efficiency"],
                         "properties": {
-                            "loadFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Fraction of continuous power (80 PLUS uses 0.1/0.2/0.5/1.0; DoE VI 0.25/0.5/0.75/1.0)." },
+                            "loadFraction": { "type": "number", "exclusiveMinimum": 0, "description": "Fraction of continuous power (80 PLUS uses 0.1/0.2/0.5/1.0; DoE VI 0.25/0.5/0.75/1.0). May exceed 1 when the maker measured above the rated load (TI PMP8673: 3.021 A on a 3 A rating = 1.007)." },
                             "efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
                             "atInputVoltage": { "type": "number", "exclusiveMinimum": 0, "description": "V (RMS for AC); omit when the declaration is voltage-independent." },
                             "powerFactorMinimum": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "PF at this load point (80 PLUS declares PF per point)." }
