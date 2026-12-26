@@ -327,3 +327,28 @@ def test_bom_substitutions_require_tas(coas_validator, whitebox_doc):
     assert_invalid(coas_validator, whitebox_doc)
     del whitebox_doc["converter"]["bomSubstitutions"]
     assert_valid(coas_validator, whitebox_doc)
+
+
+# --- schemaVersion and the lists COAS takes from PEAS and TAS -----------------
+
+
+def test_schema_version_accepted_and_checked(coas_validator, blackbox_doc):
+    blackbox_doc["schemaVersion"] = "1.0.0"
+    assert_valid(coas_validator, blackbox_doc)
+    blackbox_doc["schemaVersion"] = "one"
+    assert_invalid(coas_validator, blackbox_doc)
+
+
+def test_lifecycle_status_is_the_peas_list(coas_validator, blackbox_doc):
+    lifecycle = blackbox_doc["converter"].setdefault("lifecycle", {})
+    for value in ("preview", "prototype", "production", "nrnd", "lastTimeBuy", "obsolete"):
+        lifecycle["status"] = value
+        assert_valid(coas_validator, blackbox_doc)
+    lifecycle["status"] = "active"
+    assert_invalid(coas_validator, blackbox_doc)
+
+
+def test_port_direction_is_the_tas_list(coas_validator, blackbox_doc):
+    port = blackbox_doc["converter"]["datasheetInfo"]["electrical"]["ports"][0]
+    port["direction"] = "sideways"
+    assert_invalid(coas_validator, blackbox_doc)

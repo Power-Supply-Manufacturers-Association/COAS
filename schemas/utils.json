@@ -16,7 +16,7 @@
             "required": ["name", "direction", "electrical"],
             "properties": {
                 "name": { "type": "string", "minLength": 1, "description": "Unique within ports[]. Referenced by operatingPoints[].portConditions[].port, outputs[].portResults[].port, isolation.barriers[].from/to, protections[].port and deratings[].port." },
-                "direction": { "type": "string", "enum": ["input", "output", "bidirectional"] },
+                "direction": { "$ref": "https://psma.com/tas/topology.json#/$defs/externalNet/properties/direction" },
                 "electrical": {
                     "oneOf": [
                         { "$ref": "#/$defs/dcPort" },

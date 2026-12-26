@@ -124,10 +124,7 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "status": {
-                    "type": "string",
-                    "enum": ["preview", "prototype", "production", "nrnd", "lastTimeBuy", "obsolete"]
-                },
+                "status": { "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status" },
                 "releaseDate":         { "type": "string", "format": "date" },
                 "lastTimeBuyDate":     { "type": "string", "format": "date" },
                 "endOfProductionDate": { "type": "string", "format": "date" },

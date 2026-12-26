@@ -9,6 +9,7 @@
     "required": ["converter"],
     "dependentRequired": { "outputs": ["inputs"] },
     "properties": {
+        "schemaVersion": { "$ref": "https://psma.com/peas/utils.json#/$defs/schemaVersion" },
         "inputs": {
             "$ref": "./inputs.json",
             "description": "Product design contract + datasheet declaration conditions."

@@ -11,6 +11,7 @@ License: MIT.
 | Field | Required | Holds |
 |---|---|---|
 | `converter` | **yes** | The product: identity, datasheet declarations, commerce/qualification/lifecycle/documentation, optional embedded TAS design. |
+| `schemaVersion` | no | PEAS `schemaVersion`: the COAS release the document conforms to (SemVer). |
 | `inputs` | no | Product design contract (`designRequirements`) + datasheet declaration conditions (`operatingPoints[]`). |
 | `outputs[]` | no (requires `inputs` when present) | Per-declaration-point measured/simulated product results, joined to `inputs.operatingPoints[]` **by name**. |
 
