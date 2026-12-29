@@ -52,7 +52,8 @@ Everything optional (partial datasheet data validates — family convention).
   `deratings[]`, `acousticNoise`.
 - `mechanical` — `width`/`height`/`depth` (m), `mass` (kg), `mounting` (PEAS `mountingStyle`), plus optional `pinout`/`landPattern` (shared PEAS types, 2026-08: the brick's terminal map and recommended land pattern),
   `ingressProtection` (IP code).
-- `reliability` — `reliabilityDeclaration` (`mtbf` hours + standard + conditions).
+- `reliability` — PEAS `reliabilityDeclaration` (`mtbf` hours + `mtbfIsMinimum` when printed as "> ..." or "min." +
+  standard + conditions).
 - `provenance` — PEAS `provenance` data-source trail.
 
 ## `inputs.json`
@@ -113,7 +114,7 @@ Required: `ports`, `power`.
   `conduction {baseplateTemperatureMax}`, `liquid {flowRate m³/s}`. SI airflow.
 - Plus `power`, `isolation`, `efficiency`, `protection`/`protectionMode`, `paralleling`,
   `startup`, `controlInterface`, `acousticNoise`, `complianceItem`,
-  `reliabilityDeclaration`/`reliabilityConditions` (shapes above).
+  `reliabilityDeclaration`/`reliabilityConditions` (aliases of the PEAS types, shapes above).
 
 ## `outputs.json`
 

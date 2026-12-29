@@ -354,3 +354,24 @@ def test_port_direction_is_the_tas_list(coas_validator, blackbox_doc):
     port = blackbox_doc["converter"]["datasheetInfo"]["electrical"]["ports"][0]
     port["direction"] = "sideways"
     assert_invalid(coas_validator, blackbox_doc)
+
+
+@pytest.mark.parametrize("reliability, ok", [
+    ({"mtbf": 292100.0, "standard": "Telcordia-SR-332", "conditions": {"ambientTemperature": 25.0}}, True),
+    ({"mtbf": 200000, "mtbfIsMinimum": True, "standard": "MIL-HDBK-217F"}, True),
+    ({"standard": "MIL-HDBK-217F"}, False),
+    ({"mtbf": 0}, False),
+    ({"mtbf": 200000, "fit": 5000}, False),
+    ({"mtbf": 200000, "conditions": {"loadFraction": 80}}, False),
+    ({"mtbf": 200000, "conditions": {"notAKey": 1}}, False)])
+def test_reliability_is_the_peas_type(coas_validator, blackbox_doc, reliability, ok):
+    blackbox_doc["converter"]["datasheetInfo"]["reliability"] = reliability
+    (assert_valid if ok else assert_invalid)(coas_validator, blackbox_doc)
+
+
+@pytest.mark.parametrize("conditions, ok", [
+    ({"ambientTemperature": 40, "loadFraction": 1, "confidence": 0.9}, True),
+    ({"loadFraction": 80}, False), ({"confidence": 90}, False), ({"notAKey": 1}, False)])
+def test_required_reliability_conditions_are_the_peas_type(coas_validator, blackbox_doc, conditions, ok):
+    blackbox_doc["inputs"]["designRequirements"]["reliability"]["conditions"] = conditions
+    (assert_valid if ok else assert_invalid)(coas_validator, blackbox_doc)

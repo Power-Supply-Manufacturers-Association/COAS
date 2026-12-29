@@ -527,27 +527,8 @@
             }
         },
 
-        "reliabilityDeclaration": {
-            "title": "reliabilityDeclaration",
-            "description": "A predicted-reliability figure with its qualifiers (datasheets qualify MTBF by standard, load, temperature and confidence).",
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["mtbf"],
-            "properties": {
-                "mtbf": { "type": "number", "exclusiveMinimum": 0, "description": "Mean time between failures, hours." },
-                "standard": { "$ref": "https://psma.com/peas/utils.json#/$defs/reliabilityStandard" },
-                "conditions": { "$ref": "#/$defs/reliabilityConditions" }
-            }
-        },
+        "reliabilityDeclaration": { "$ref": "https://psma.com/peas/utils.json#/$defs/reliabilityDeclaration" },
 
-        "reliabilityConditions": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-                "ambientTemperature": { "type": "number", "description": "degC." },
-                "loadFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-                "confidence": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "Statistical confidence level (0.9 = 90%)." }
-            }
-        }
+        "reliabilityConditions": { "$ref": "https://psma.com/peas/utils.json#/$defs/reliabilityConditions" }
     }
 }
